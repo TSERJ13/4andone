@@ -327,7 +327,6 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="google-site-verification" content="hmYQzKJ5eZK-N6rFBBDmqMyRCh3UtPeC8kjDeZyg-l4" />
-        {/* AdSense script is loaded by <AdSenseLoader> (free users, public pages only) */}
         <meta name="google-adsense-account" content="ca-pub-2697205988789699" />
         {/* Telegram's script is needed ONLY inside the Telegram Mini App. It used to load (and block
             rendering) for every visitor; now it is added only when the page is opened from Telegram. */}

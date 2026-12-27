@@ -1,0 +1,12 @@
+{
+  "name": "4andone-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iOS wrapper (Capacitor) for 4and.one. Build on a Mac with Xcode. Kept separate from the website.",
+  "dependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0"
+  }
+}

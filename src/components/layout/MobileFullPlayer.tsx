@@ -36,7 +36,6 @@ import { SeekBar } from '@/components/audio/SeekBar';
 import { QueuePanelList } from './QueuePanelList';
 import { useRecentlyPlayed } from '@/hooks/useRecentlyPlayed';
 import type { Track } from '@/components/admin/StudioProvider';
-import FullPlayerAd from '@/components/ads/FullPlayerAd';
 
 const formatTime = (seconds: number): string => {
   if (!seconds || isNaN(seconds)) return '0:00';
@@ -308,8 +307,6 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
       ) : (
       <>
       <div className="yt-mobile-space-top" aria-hidden="true" />
-      {/* Ad at the top, away from the controls and the seek bar (free plan) */}
-      <FullPlayerAd className="yt-mobile-full-ad" onClose={onClose} />
 
       {/* Main Cover Artwork */}
       <div className="yt-mobile-stage">

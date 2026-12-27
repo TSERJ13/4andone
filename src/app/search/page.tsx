@@ -20,7 +20,6 @@ import { displayStyleName } from '@/utils/styleNames';
 import Link from 'next/link';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { TrackRow } from '@/components/tracks/TrackRow';
-import { ListAd, useListAdAnchor } from '@/components/ads/ListAd';
 import { getTrackRelevanceScore } from '@/utils/search';
 
 const FILTER_CHIPS = ['All', 'Songs', 'Styles', 'Albums'];
@@ -43,7 +42,6 @@ const SearchPage = () => {
 
   const { tracks, styles, albums, toggleFavorite } = useStudio();
   const { isPlaying, title: playingTitle, trackId: playingTrackId, loadTrack } = useAudioControls();
-  const listAdAnchor = useListAdAnchor();
   const { isAuthenticated, setIsAuthModalOpen } = useAuth();
   const downloadedIds = useDownloadedTracks();
 
@@ -503,7 +501,6 @@ const SearchPage = () => {
                             }
                             isDownloaded={downloadedIds.includes(track.id)}
                           />
-                          {(track.id === listAdAnchor || (!listAdAnchor && index === 2)) && <ListAd key={track.id} />}
                         </Fragment>
                       );
                     })}

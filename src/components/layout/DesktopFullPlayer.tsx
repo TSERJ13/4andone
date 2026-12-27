@@ -33,7 +33,6 @@ import { useRecentlyPlayed } from '@/hooks/useRecentlyPlayed';
 import { albumOfTrack } from '@/utils/albumMatch';
 import { displayStyleName } from '@/utils/styleNames';
 import { SeekBar } from '@/components/audio/SeekBar';
-import FullPlayerAd from '@/components/ads/FullPlayerAd';
 import { QueuePanelList } from '@/components/layout/QueuePanelList';
 
 const formatTime = (seconds: number): string => {
@@ -197,8 +196,6 @@ export default function DesktopFullPlayer({ onClose }: DesktopFullPlayerProps) {
       <div className="yt-full-player-body">
         {/* Left Side: Large 16:9 Artwork / Video Stage */}
         <div className="yt-player-left-stage">
-          {/* Ad at the top of the stage, away from the player bar (free plan) */}
-          <FullPlayerAd className="yt-desktop-full-ad" onClose={onClose} />
           <div className="yt-player-artwork-box">
             <img
               src={coverImg}

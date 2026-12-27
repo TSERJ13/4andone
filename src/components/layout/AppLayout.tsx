@@ -14,11 +14,6 @@ import { AuthModal } from '@/components/auth/AuthModal';
 import { ContactModal } from '@/components/modals/ContactModal';
 import OfflineBanner from './OfflineBanner';
 import { SubscriptionModal } from '@/components/subscription/SubscriptionModal';
-import { TrackLimitAdModal } from '@/components/ads/TrackLimitAdModal';
-import AdSenseLoader from '@/components/ads/AdSenseLoader';
-import PlayerStickyAd from '@/components/ads/PlayerStickyAd';
-import { ListAdAnchorTracker } from '@/components/ads/ListAd';
-import AdDebugPanel from '@/components/ads/AdDebugPanel';
 import AddToPlaylistModal from '@/components/audio/AddToPlaylistModal';
 import { OPEN_ADD_TO_PLAYLIST_EVENT } from '@/components/audio/playerActions';
 import type { Track } from '@/components/admin/StudioProvider';
@@ -179,9 +174,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="yt-app-layout yt-music-app-body">
-      <AdSenseLoader />
-      <ListAdAnchorTracker />
-      <AdDebugPanel />
       <OfflineBanner />
 
       {/* YouTube Music Header */}
@@ -210,7 +202,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Always mounted: unmounting it while a full player is open made a new
           ad request every time the player closed (= ad refresh). The full
           players cover it while open. */}
-      <PlayerStickyAd />
 
       {/* YouTube Music Player Bar */}
       <YtPlayerBar onExpandPlayer={handleExpand} />
@@ -227,11 +218,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <SubscriptionModal
         isOpen={isSubscriptionModalOpen}
         onClose={() => setIsSubscriptionModalOpen(false)}
-      />
-
-      <TrackLimitAdModal
-        isOpen={isAdModalOpen}
-        onClose={() => setIsAdModalOpen(false)}
       />
 
       <ContactModal />

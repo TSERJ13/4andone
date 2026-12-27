@@ -11,7 +11,6 @@ import ConfirmModal from '@/components/admin/ConfirmModal';
 import { canonicalStyle } from '@/utils/audio';
 import { displayStyleName } from '@/utils/styleNames';
 import { TrackRow } from '@/components/tracks/TrackRow';
-import { ListAd, useListAdAnchor } from '@/components/ads/ListAd';
 import { getTrackCover } from '@/utils/trackCover';
 
 const StylePage = () => {
@@ -21,7 +20,6 @@ const StylePage = () => {
 
   const { tracks, tags, styles, albums, toggleFavorite } = useStudio();
   const { isPlaying, title: playingTitle, trackId: playingTrackId, loadTrack, togglePlay } = useAudioControls();
-  const listAdAnchor = useListAdAnchor();
   const { isAuthenticated, setIsAuthModalOpen } = useAuth();
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const downloadedIds = useDownloadedTracks();
@@ -171,7 +169,6 @@ const StylePage = () => {
                   badge="duration"
                   isDownloaded={downloadedIds.includes(track.id)}
                 />
-                {(track.id === listAdAnchor || (!listAdAnchor && index === 2)) && <ListAd key={track.id} />}
               </Fragment>
             );
           })

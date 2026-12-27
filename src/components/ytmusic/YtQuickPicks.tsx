@@ -1,5 +1,6 @@
 "use client";
 
+import FadeImg from './FadeImg';
 import React, { useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Play, Pause, ChevronLeft, ChevronRight, ThumbsUp, ChevronRight as ArrowRight } from 'lucide-react';
@@ -155,13 +156,7 @@ export default function YtQuickPicks({ tracks, onPlayAll, loading = false }: YtQ
                   className="yt-grid-card"
                   onClick={() => handleTrackClick(track)}
                 >
-                  <img
-                    src={smallImage(coverImg)}
-                    alt={track.title}
-                    className="yt-card-img"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <FadeImg src={smallImage(coverImg)} alt={track.title} className="yt-card-img" />
                   <div className="yt-card-gradient-overlay" />
                   <div className="yt-card-play-overlay">
                     <button type="button" className="yt-card-play-btn">
@@ -193,13 +188,7 @@ export default function YtQuickPicks({ tracks, onPlayAll, loading = false }: YtQ
                   onClick={() => handleTrackClick(track)}
                 >
                   <div className="yt-track-thumb-box">
-                    <img
-                      src={getTrackThumb(track, albums)}
-                      alt={track.title}
-                      className="yt-track-thumb"
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    <FadeImg src={getTrackThumb(track, albums)} alt={track.title} className="yt-track-thumb" />
                     <div className="yt-track-play-hover">
                       {isThisPlaying ? (
                         <Pause size={16} fill="#ffffff" color="#ffffff" />

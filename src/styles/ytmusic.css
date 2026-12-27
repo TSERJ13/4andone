@@ -2733,3 +2733,45 @@
 
 /* Long lists: rows far off screen are not laid out or painted until they come near */
 .yt-queue-item { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+
+
+/* ---- Images: placeholder + fade-in (no flashing while covers load) ---- */
+.fade-img { opacity: 0; transition: opacity .35s ease, transform .2s ease; background: linear-gradient(110deg, #1c1c1c 30%, #262626 50%, #1c1c1c 70%); background-size: 200% 100%; animation: fade-img-shimmer 1.4s linear infinite; }
+.fade-img.is-ready { opacity: 1; animation: none; background: none; }
+@keyframes fade-img-shimmer { to { background-position: -200% 0; } }
+
+/* ---- Dance category cards ---- */
+.yt-shelf-card.wide { width: 250px; }
+.yt-shelf-card.wide .yt-shelf-img-box { border-radius: 14px; background: color-mix(in srgb, var(--accent, #444) 35%, #0b0b0b); }
+.yt-shelf-card.wide .yt-shelf-img-box .yt-shelf-img { filter: saturate(.85) brightness(.8); }
+.yt-shelf-card.wide .yt-shelf-img-box::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--accent, #444) 85%, #000) 0%, transparent 62%),
+    linear-gradient(120deg, color-mix(in srgb, var(--accent, #444) 55%, transparent) 0%, transparent 55%);
+}
+.yt-shelf-style-name {
+  position: absolute; left: 14px; bottom: 12px; right: 14px; z-index: 2; color: #fff;
+  font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+.yt-shelf-card.wide .yt-shelf-play-overlay { z-index: 3; }
+
+/* ---- Mobile header search icon ---- */
+.yt-header-search-btn { display: none; }
+@media (max-width: 768px) {
+  .yt-header-search-btn { display: inline-flex; margin-right: 4px; }
+}
+
+/* ---- Header "Download App": soft grey pill, like the "Open App" pill of YouTube Music ---- */
+.yt-download-app-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78); color: #0b0b0b; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background .15s ease, transform .1s ease;
+}
+.yt-download-app-btn:hover { background: rgba(255, 255, 255, 0.92); }
+.yt-download-app-btn:active { transform: scale(.97); }
+@media (max-width: 380px) {
+  /* very narrow phones: icon only */
+  .yt-download-app-btn { width: 34px; padding: 0; justify-content: center; }
+  .yt-download-app-btn span { display: none; }
+}

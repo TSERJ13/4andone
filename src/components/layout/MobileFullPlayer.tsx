@@ -27,6 +27,7 @@ import {
   X
 } from 'lucide-react';
 import { openAddToPlaylist, saveTrackOffline } from '@/components/audio/playerActions';
+import PasoFinalPicker, { needsHighlightChoice } from '@/components/audio/PasoFinalPicker';
 import { useAudio } from '@/components/audio/AudioProvider';
 import { FINAL_USER_STOP_EVENT } from '@/components/audio/FinalStopButton';
 import { useStudio } from '@/components/admin/StudioProvider';
@@ -108,6 +109,7 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
   } = useAudio();
 
   const [mode, setMode] = useState<'now' | 'queue'>('now');
+  const [pasoPickerOpen, setPasoPickerOpen] = useState(false);
   const [scrubTime, setScrubTime] = useState<number | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpeedPopoverOpen, setIsSpeedPopoverOpen] = useState(false);
@@ -364,10 +366,12 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
           </button>
 
           {/* Final Mode Pill Button (1:45 Timer + Red Highlight) */}
+          <div style={{ position: 'relative', display: 'inline-flex' }}>
           <button
             type="button"
             className={`yt-action-pill ${isFinalMode ? 'active-final' : ''}`}
             onClick={() => {
+              if (!isFinalMode && needsHighlightChoice(currentTrack)) { setPasoPickerOpen(o => !o); return; }
               if (isFinalMode) {
                 // Ending Final Mode = the user's choice (no "Final Mode is Over" popup)
                 window.dispatchEvent(new Event(FINAL_USER_STOP_EVENT));
@@ -382,6 +386,8 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
           >
             {isFinalMode ? <X size={20} color="#ef4444" strokeWidth={2.75} /> : <Trophy size={20} color="currentColor" />}
           </button>
+          {pasoPickerOpen && <div style={{ position: 'absolute', bottom: '120%', right: 0 }}><PasoFinalPicker onClose={() => setPasoPickerOpen(false)} /></div>}
+          </div>
 
           <button
             type="button"

@@ -26,6 +26,7 @@ import {
 import { openAddToPlaylist, saveTrackOffline } from '@/components/audio/playerActions';
 import { useAudio } from '@/components/audio/AudioProvider';
 import { FinalStopButton } from '@/components/audio/FinalStopButton';
+import PasoFinalPicker, { needsHighlightChoice } from '@/components/audio/PasoFinalPicker';
 import { useStudio, Track } from '@/components/admin/StudioProvider';
 import { getTrackCover } from '@/utils/trackCover';
 import { useRecentlyPlayed } from '@/hooks/useRecentlyPlayed';
@@ -86,6 +87,7 @@ export default function DesktopFullPlayer({ onClose }: DesktopFullPlayerProps) {
   const [draftBpm, setDraftBpm] = useState<number | null>(null);
   const [isSpeedPopoverOpen, setIsSpeedPopoverOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [pasoPickerOpen, setPasoPickerOpen] = useState(false);
   const [showCopiedToast, setShowCopiedToast] = useState(false);
 
   // STYLE = Static list of songs for current style (or final program) in fixed order so clicking tracks does not jump items under cursor
@@ -433,16 +435,19 @@ export default function DesktopFullPlayer({ onClose }: DesktopFullPlayerProps) {
               <FinalStopButton onStop={endFinal} className="yt-player-icon-btn" iconSize={20} />
             ) : (
               // Final Mode for the current track: cuts at 1:45 (all dances) with a fade, like main
-              <button
-                type="button"
-                className="yt-player-icon-btn"
-                onClick={toggleFinalMode}
-                disabled={!!activeMode}
-                title="Final Mode (1:45 Timer)"
-                aria-label="Final Mode"
-              >
-                <Trophy size={20} />
-              </button>
+              <span style={{ position: 'relative', display: 'inline-flex' }}>
+                <button
+                  type="button"
+                  className="yt-player-icon-btn"
+                  onClick={() => (needsHighlightChoice(currentTrack) ? setPasoPickerOpen(o => !o) : toggleFinalMode())}
+                  disabled={!!activeMode}
+                  title="Final Mode (1:45 Timer)"
+                  aria-label="Final Mode"
+                >
+                  <Trophy size={20} />
+                </button>
+                {pasoPickerOpen && <div style={{ position: 'absolute', bottom: '120%', left: '50%', transform: 'translateX(-50%)' }}><PasoFinalPicker onClose={() => setPasoPickerOpen(false)} /></div>}
+              </span>
             )}
             {isPauseCountdown ? (
               <span className="yt-player-time-display" style={{ color: '#ef4444', fontWeight: 800 }} aria-live="polite">Rest {pauseTime}s</span>

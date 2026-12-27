@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTimeInput, parseTimeInput, pasoHighlights, withHighlightTags } from '@/utils/pasoHighlights';
 import { albumOriginalSlot, slotForIndex } from '@/utils/albumSlot';
 import { smallImage } from '@/utils/trackCover';
 import React, { useState, useRef, useEffect } from 'react';
@@ -40,6 +41,10 @@ const AddTrackModal = ({ isOpen, onClose, onAdd, initialData }: AddTrackModalPro
     if (initialData?.tags?.includes('paso-other')) return 'other';
     return '';
   });
+
+  // Paso Doble: where the 2nd and 3rd highlight begin (m:ss). Stored in the tags as paso-h2:<sec> / paso-h3:<sec>.
+  const [pasoH2, setPasoH2] = useState<string>(() => formatTimeInput(pasoHighlights({ style: 'Paso Doble', tags: initialData?.tags }).h2));
+  const [pasoH3, setPasoH3] = useState<string>(() => formatTimeInput(pasoHighlights({ style: 'Paso Doble', tags: initialData?.tags }).h3));
 
   const [recentArtists, setRecentArtists] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -365,6 +370,14 @@ const AddTrackModal = ({ isOpen, onClose, onAdd, initialData }: AddTrackModalPro
       if (formData.style === 'Paso Doble') {
         if (pasoTheme) finalTags.push(`paso-${pasoTheme}`);
         if (pasoVersion) finalTags.push(`paso-${pasoVersion}`);
+        const h2 = parseTimeInput(pasoH2), h3 = parseTimeInput(pasoH3);
+        if (h2 === null || h3 === null) {
+          throw new Error('Highlight time must look like 1:12 (minutes:seconds).');
+        }
+        if (h2 && h3 && h3 <= h2) {
+          throw new Error('The 3rd highlight must start after the 2nd one.');
+        }
+        finalTags = withHighlightTags(finalTags, h2 || undefined, h3 || undefined);
       }
 
       if (destinations.standard) {
@@ -633,6 +646,28 @@ const AddTrackModal = ({ isOpen, onClose, onAdd, initialData }: AddTrackModalPro
                       <option value="wdsf">España Cañí / WDSF Versions</option>
                       <option value="other">Other Versions</option>
                     </select>
+                  </div>
+                  <div className="form-group">
+                    <label style={{ color: '#ef4444' }}>2nd highlight starts at (m:ss)</label>
+                    <input
+                      className="input-wrapper large focus-glow"
+                      style={{ width: '100%', background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', padding: '12px 16px', borderRadius: '12px', fontSize: '15px' }}
+                      placeholder="e.g. 0:48 (empty = not marked)"
+                      inputMode="numeric"
+                      value={pasoH2}
+                      onChange={e => setPasoH2(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label style={{ color: '#ef4444' }}>3rd highlight starts at (m:ss)</label>
+                    <input
+                      className="input-wrapper large focus-glow"
+                      style={{ width: '100%', background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', padding: '12px 16px', borderRadius: '12px', fontSize: '15px' }}
+                      placeholder="e.g. 1:25 (empty = not marked; short tracks have only 2)"
+                      inputMode="numeric"
+                      value={pasoH3}
+                      onChange={e => setPasoH3(e.target.value)}
+                    />
                   </div>
                 </div>
               )}

@@ -38,7 +38,7 @@ export default function YtSidebar({ isCollapsed = false, isOpenMobile = false, o
     { label: 'Library', href: '/library', icon: Library },
     { label: 'Upgrade', href: '/upgrade', icon: Sparkles },
     { label: 'Earn Premium', href: '/earn', icon: Gift },
-    { label: 'Download App', href: '#install', icon: Smartphone, isInstall: true },
+    { label: 'Download App', href: '/download', icon: Smartphone },
     { label: 'Contact us', href: '#contact', icon: MessageSquare, isContact: true },
   ];
 
@@ -71,23 +71,6 @@ export default function YtSidebar({ isCollapsed = false, isOpenMobile = false, o
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
-            if (item.isInstall) {
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  className="yt-nav-item"
-                  onClick={() => {
-                    window.dispatchEvent(new CustomEvent('open-pwa-install'));
-                    if (onCloseMobile) onCloseMobile();
-                  }}
-                  style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
-                >
-                  <Icon size={20} className="yt-nav-icon text-purple-400" />
-                  <span className="yt-nav-label">{item.label}</span>
-                </button>
-              );
-            }
             if (item.isContact) {
               return (
                 <button

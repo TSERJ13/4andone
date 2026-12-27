@@ -1,0 +1,11 @@
+{
+  "name": "4andone-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android wrapper (Capacitor) for 4and.one. Kept separate from the website so the website build is unaffected.",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

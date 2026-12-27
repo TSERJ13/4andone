@@ -72,14 +72,10 @@ const Sidebar = () => {
             <span>{item.label}</span>
           </Link>
         ))}
-        <button
-          className="nav-item no-bg"
-          onClick={() => window.dispatchEvent(new CustomEvent('open-pwa-install'))}
-          style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
-        >
+        <Link href="/download" className="nav-item no-bg">
           <div className="icon-box"><Smartphone size={24} className="text-purple-400" /></div>
           <span>Download App</span>
-        </button>
+        </Link>
         <button
           className="nav-item no-bg"
           onClick={() => window.dispatchEvent(new CustomEvent('open-contact-modal'))}

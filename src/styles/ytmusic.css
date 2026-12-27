@@ -2152,8 +2152,8 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: 280px;
-    max-width: 85vw;
+    width: 340px;
+    max-width: 90vw;
     z-index: 1100;
     background: #0f0f0f;
     border-right: 1px solid rgba(255, 255, 255, 0.1);
@@ -2162,6 +2162,18 @@
     overflow-y: auto;
     animation: slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
+
+  /* Bigger, easier-to-tap menu entries in the phone drawer */
+  .yt-sidebar.mobile-open .yt-nav-item {
+    font-size: 17px;
+    padding: 14px 16px;
+    gap: 18px;
+  }
+  .yt-sidebar.mobile-open .yt-nav-item svg {
+    width: 24px;
+    height: 24px;
+  }
+  .yt-sidebar.mobile-open .yt-sidebar-main-nav { gap: 6px; }
 
   .yt-sidebar-mobile-header {
     display: flex;

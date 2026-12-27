@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { Smartphone, Share, PlusSquare, Download, MoreVertical } from 'lucide-react';
+import { Download, Share, PlusSquare, Check } from 'lucide-react';
 
 type Platform = 'android' | 'ios' | 'desktop';
 
@@ -12,64 +12,81 @@ const detect = (): Platform => {
   return 'desktop';
 };
 
-const card: React.CSSProperties = { background: '#161616', border: '1px solid rgba(255,255,255,.1)', borderRadius: 18, padding: 22, marginBottom: 16 };
-const primaryBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: '#ef4444', color: '#fff', padding: '13px 22px', borderRadius: 999, fontWeight: 700, textDecoration: 'none', border: 0, cursor: 'pointer', fontSize: 16 };
-const ghostBtn: React.CSSProperties = { ...primaryBtn, background: 'rgba(255,255,255,.1)' };
-
-function AndroidCard({ highlight }: { highlight: boolean }) {
+function Android() {
   return (
-    <section style={{ ...card, borderColor: highlight ? 'rgba(239,68,68,.6)' : card.border as string }}>
-      <h2 style={{ fontSize: 20, margin: '0 0 6px' }}>Android app</h2>
-      <p style={{ opacity: 0.75, margin: '0 0 14px' }}>Download the file and open it. If Android asks, allow installing from this source, then tap Install. If Play Protect warns, choose &ldquo;Install anyway&rdquo;.</p>
-      <a href="/downloads/4andone.apk" download style={primaryBtn}><Download size={18} /> Download for Android (.apk)</a>
-      <p style={{ opacity: 0.5, fontSize: 13, margin: '12px 0 0' }}>Or install the web app: browser menu <MoreVertical size={12} style={{ verticalAlign: 'middle' }} /> → Install app.</p>
-    </section>
+    <div className="dl-card">
+      <div className="dl-badge">Android</div>
+      <a href="/downloads/4andone.apk" download className="dl-btn"><Download size={20} /> Download the app</a>
+      <ul className="dl-list">
+        <li><Check size={15} /> Open the downloaded file</li>
+        <li><Check size={15} /> Allow &ldquo;install from this source&rdquo; if asked</li>
+        <li><Check size={15} /> Tap Install (&ldquo;Install anyway&rdquo; if Play Protect asks)</li>
+      </ul>
+    </div>
   );
 }
 
-function IosCard({ highlight }: { highlight: boolean }) {
-  const steps = [
-    { icon: <Share size={18} />, text: <>Open 4and.one in <strong>Safari</strong> and tap the <strong>Share</strong> button</> },
-    { icon: <PlusSquare size={18} />, text: <>Choose <strong>Add to Home Screen</strong></> },
-    { icon: null, text: <>Tap <strong>Add</strong>. The 4and.one icon appears on your Home Screen and opens full screen like an app.</> },
-  ];
+function Ios() {
   return (
-    <section style={{ ...card, borderColor: highlight ? 'rgba(239,68,68,.6)' : card.border as string }}>
-      <h2 style={{ fontSize: 20, margin: '0 0 6px' }}>iPhone &amp; iPad</h2>
-      <p style={{ opacity: 0.75, margin: '0 0 14px' }}>No App Store needed. Add 4and.one to your Home Screen:</p>
-      <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
-        {steps.map((s, i) => (
-          <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ width: 28, height: 28, borderRadius: '50%', background: '#ef4444', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flex: 'none' }}>{i + 1}</span>
-            <span style={{ flex: 1 }}>{s.text}</span>
-            {s.icon && <span style={{ opacity: 0.7 }}>{s.icon}</span>}
-          </li>
-        ))}
+    <div className="dl-card">
+      <div className="dl-badge">iPhone &amp; iPad</div>
+      <p className="dl-lead">Add 4and.one to your Home Screen. It opens full screen like an app.</p>
+      <ol className="dl-steps">
+        <li><span>1</span> In Safari tap <b>Share</b> <Share size={16} /></li>
+        <li><span>2</span> Choose <b>Add to Home Screen</b> <PlusSquare size={16} /></li>
+        <li><span>3</span> Tap <b>Add</b></li>
       </ol>
-    </section>
+    </div>
   );
 }
 
 export default function DownloadPage() {
   const [platform, setPlatform] = useState<Platform | null>(null);
+  const [showOther, setShowOther] = useState(false);
   useEffect(() => { setPlatform(detect()); }, []);
 
-  const ordered: Platform[] = platform === 'ios' ? ['ios', 'android'] : ['android', 'ios'];
+  const main: 'android' | 'ios' = platform === 'ios' ? 'ios' : 'android';
+  const other = main === 'ios' ? 'android' : 'ios';
+  const render = (p: 'android' | 'ios') => (p === 'android' ? <Android key="a" /> : <Ios key="i" />);
 
   return (
-    <div style={{ maxWidth: 640, margin: '0 auto', padding: '32px 20px 140px', color: '#fff' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-        <Smartphone size={28} />
-        <h1 style={{ fontSize: 30, fontWeight: 800, margin: 0 }}>Download the app</h1>
-      </div>
-      <p style={{ opacity: 0.7, margin: '0 0 24px' }}>
-        {platform === 'ios' ? 'We detected an iPhone or iPad. Here is how to get the app:'
-          : platform === 'android' ? 'We detected an Android phone. Here is your app:'
-          : 'Get 4and.one on your phone:'}
-      </p>
-      {platform && ordered.map(p => p === 'android'
-        ? <AndroidCard key={p} highlight={platform === 'android'} />
-        : <IosCard key={p} highlight={platform === 'ios'} />)}
+    <div className="dl-page">
+      <img src="/icons/icon-192x192.png" alt="" className="dl-logo" />
+      <h1>Get the 4and.one app</h1>
+      <p className="dl-sub">Your dance music, one tap from the Home Screen.</p>
+
+      {platform && (
+        <>
+          {render(main)}
+          {platform === 'desktop' ? render(other) : (
+            <>
+              <button type="button" className="dl-other" onClick={() => setShowOther(v => !v)}>
+                {showOther ? 'Hide' : main === 'ios' ? 'Using Android?' : 'Using iPhone?'}
+              </button>
+              {showOther && render(other)}
+            </>
+          )}
+        </>
+      )}
+
+      <style jsx>{`
+        .dl-page { max-width: 440px; margin: 0 auto; padding: 28px 18px 140px; text-align: center; color: #fff; }
+        .dl-logo { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        h1 { font-size: 24px; font-weight: 800; margin: 16px 0 4px; letter-spacing: -.01em; }
+        .dl-sub { font-size: 14px; opacity: .65; margin: 0 0 22px; }
+        .dl-card { text-align: left; background: #151515; border: 1px solid rgba(255,255,255,.09); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+        .dl-badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; margin-bottom: 12px; }
+        .dl-lead { font-size: 14px; opacity: .8; margin: 0 0 14px; line-height: 1.45; }
+        .dl-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border-radius: 14px; background: #ef4444; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
+        .dl-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 13.5px; opacity: .8; }
+        .dl-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+        .dl-list :global(svg) { flex: none; margin-top: 2px; color: #22c55e; }
+        .dl-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 14.5px; }
+        .dl-steps li { display: flex; align-items: center; gap: 10px; }
+        .dl-steps span { width: 24px; height: 24px; border-radius: 50%; background: #ef4444; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none; }
+        .dl-steps :global(svg) { opacity: .7; }
+        .dl-other { background: none; border: 0; color: rgba(255,255,255,.6); font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 8px; margin-bottom: 8px; }
+      `}</style>
     </div>
   );
 }

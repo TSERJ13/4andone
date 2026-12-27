@@ -2761,3 +2761,17 @@
 @media (max-width: 768px) {
   .yt-header-search-btn { display: inline-flex; margin-right: 4px; }
 }
+
+/* ---- Header "Download App": soft grey pill, like the "Open App" pill of YouTube Music ---- */
+.yt-download-app-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78); color: #0b0b0b; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background .15s ease, transform .1s ease;
+}
+.yt-download-app-btn:hover { background: rgba(255, 255, 255, 0.92); }
+.yt-download-app-btn:active { transform: scale(.97); }
+@media (max-width: 380px) {
+  /* very narrow phones: icon only */
+  .yt-download-app-btn { width: 34px; padding: 0; justify-content: center; }
+  .yt-download-app-btn span { display: none; }
+}

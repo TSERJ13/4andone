@@ -1,6 +1,7 @@
 "use client";
 
 import { formatTimeInput, parseTimeInput, pasoHighlights, withHighlightTags } from '@/utils/pasoHighlights';
+import HighlightMarker from './HighlightMarker';
 import { albumOriginalSlot, slotForIndex } from '@/utils/albumSlot';
 import { smallImage } from '@/utils/trackCover';
 import React, { useState, useRef, useEffect } from 'react';
@@ -669,6 +670,8 @@ const AddTrackModal = ({ isOpen, onClose, onAdd, initialData }: AddTrackModalPro
                       onChange={e => setPasoH3(e.target.value)}
                     />
                   </div>
+                  <HighlightMarker file={selectedFile} audioUrl={initialData?.audioUrl}
+                    onMark={(which, sec) => (which === 2 ? setPasoH2 : setPasoH3)(formatTimeInput(sec))} />
                 </div>
               )}
 

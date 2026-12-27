@@ -3,7 +3,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { useAudio } from './AudioProvider';
-import { highlightOptions, hasMarkedHighlights } from '@/utils/pasoHighlights';
+import { highlightOptions, hasMarkedHighlights, withLead } from '@/utils/pasoHighlights';
 
 /** True when Final Mode on this track should ask which highlight to dance (a Paso Doble with marked highlights). */
 export const needsHighlightChoice = (track: any): boolean => hasMarkedHighlights(track);
@@ -27,7 +27,7 @@ export default function PasoFinalPicker({ onClose }: { onClose: () => void }) {
           <button
             key={option.n}
             type="button"
-            onClick={() => { onClose(); startFinalAt(option.start); }}
+            onClick={() => { onClose(); startFinalAt(withLead(option.start)); }}
           >
             <span className="paso-picker-n">{option.n}</span>
             <span>Highlight {option.n}</span>

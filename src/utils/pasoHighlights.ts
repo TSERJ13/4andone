@@ -10,6 +10,10 @@ export type HighlightChoice = 1 | 2 | 3;
 export type HighlightPreference = '1' | '2' | '3' | 'random';
 
 export const PASO_PREFS_KEY = 'final_mode_prefs';
+/** A highlight begins this long BEFORE the marked time, with a fade-in, so the previous part ends softly and the highlight does not start with a shout. */
+export const HIGHLIGHT_LEAD_SECONDS = 2;
+export const HIGHLIGHT_FADE_IN_SECONDS = 2.5;
+export const withLead = (start: number): number => (start > 0 ? Math.max(0, start - HIGHLIGHT_LEAD_SECONDS) : 0);
 const MIN_REMAINING_SECONDS = 12; // a highlight that leaves less than this of the recording is not offered
 
 export const isPasoDoble = (track?: PasoTrack | null): boolean =>
@@ -50,8 +54,8 @@ export const hasMarkedHighlights = (track?: PasoTrack | null): boolean => highli
 export function highlightStartFor(track: PasoTrack | null | undefined, preference: HighlightPreference | HighlightChoice, random: () => number = Math.random): number {
   const options = highlightOptions(track);
   if (options.length === 0) return 0;
-  if (preference === 'random') return options[Math.floor(random() * options.length)].start;
-  return options.find(o => String(o.n) === String(preference))?.start ?? 0;
+  if (preference === 'random') return withLead(options[Math.floor(random() * options.length)].start);
+  return withLead(options.find(o => String(o.n) === String(preference))?.start ?? 0);
 }
 
 /**

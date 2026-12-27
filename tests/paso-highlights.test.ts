@@ -22,10 +22,10 @@ describe('paso doble highlights', () => {
   });
 
   it('turns a preference into a start; unavailable ones fall back to the beginning; random picks an available one', () => {
-    expect(highlightStartFor(paso(), '2')).toBe(72);
-    expect(highlightStartFor(paso(), '3')).toBe(118);
+    expect(highlightStartFor(paso(), '2')).toBe(70); // 2 s lead-in before the marked 1:12
+    expect(highlightStartFor(paso(), '3')).toBe(116);
     expect(highlightStartFor(paso({ tags: [] }), '3')).toBe(0);
-    expect(highlightStartFor(paso(), 'random', () => 0.99)).toBe(118);
+    expect(highlightStartFor(paso(), 'random', () => 0.99)).toBe(116);
     expect(highlightStartFor(paso(), 'random', () => 0)).toBe(0);
     expect(highlightStartFor({ style: 'Samba' }, '2')).toBe(0);
   });

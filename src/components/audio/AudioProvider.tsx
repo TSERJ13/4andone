@@ -17,7 +17,7 @@ import { trackInAlbum } from '@/utils/albumMatch';
 import { playOrder, queueFromContext } from '@/utils/playQueue';
 import { recordTrackPlayed } from '@/utils/history';
 import { FinalsClock, FINAL_DANCE_SECONDS, FINAL_REST_SECONDS, FINAL_FADE_SECONDS, FINAL_REST_URL, playbackRateFor, setMusicTempo } from '@/utils/finals';
-import { isPasoDoble, hasMarkedHighlights, highlightOptions, highlightStartFor, pasoDanceSlot, readHighlightPreference, type HighlightChoice } from '@/utils/pasoHighlights';
+import { HIGHLIGHT_FADE_IN_SECONDS, isPasoDoble, hasMarkedHighlights, highlightOptions, highlightStartFor, pasoDanceSlot, readHighlightPreference, type HighlightChoice } from '@/utils/pasoHighlights';
 
 interface AudioContextType {
   isPlaying: boolean;
@@ -194,7 +194,7 @@ const getStorageKey = (url: string): string => {
   return url.split('/').slice(3).join('/');
 };
 
-const resolvePlaybackUrl = async (rawUrl: string, forceFresh = false): Promise<string> => {
+export const resolvePlaybackUrl = async (rawUrl: string, forceFresh = false): Promise<string> => {
   let url = rawUrl;
   // AUTO-HEALING: tracks saved with "undefined/" due to missing env vars
   if (url.startsWith('undefined/')) url = url.replace('undefined/', `${R2_PUBLIC_FALLBACK}/`);
@@ -344,7 +344,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         void engine.setRate(bpmRef.current);
       } else {
         finalsDiag(`live music starts · source ${liveSourceStartRef.current.toFixed(1)}s · ${Math.round(bpmRef.current)}% · ${normal ? 'normal listening' : 'fade in ' + Math.max(0, slot - FINAL_FADE_SECONDS).toFixed(0) + 's'}`);
-        engine.start({ sourceStart: liveSourceStartRef.current, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current, loop: !naturalEndRef.current })
+        engine.start({ sourceStart: liveSourceStartRef.current, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current, loop: !naturalEndRef.current, fadeIn: danceFadeInRef.current })
           .catch(error => finalsDiag(`live start FAILED: ${String((error as any)?.message || error).slice(0, 60)}`));
       }
       const t0 = liveCtx?.currentTime ?? 0;
@@ -532,6 +532,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Length of the CURRENT dance in real seconds: 1:45, or less for a Paso Doble recording that ends sooner (then it simply ends).
   const danceSlotRef = useRef(FINAL_DANCE_SECONDS);
   const naturalEndRef = useRef(false);
+  const danceFadeInRef = useRef(0); // seconds of soft fade-in for a Paso Doble dance that begins at a later highlight
   const finalSlotLeft = () => naturalEndRef.current ? Infinity : Math.max(0.1, danceSlotRef.current - finalsClockRef.current.elapsed);
   const monitorPlaybackRef = useRef<(() => void) | null>(null);
   const restRunningRef = useRef(false);
@@ -1376,6 +1377,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ? pasoDanceSlot(track, sourceStartAt, playbackRateFor(bpmRef.current), initialElapsed)
         : { slotSeconds: FINAL_DANCE_SECONDS, naturalEnd: false };
       naturalEndRef.current = pasoSlot.naturalEnd;
+      danceFadeInRef.current = (isFinalModeRef.current && !isFitnessRef.current && !seamless && isPasoDoble(track) && sourceStartAt > 0 && initialElapsed === 0)
+        ? HIGHLIGHT_FADE_IN_SECONDS : 0;
       danceSlotRef.current = pasoSlot.slotSeconds;
       const renderPlan: FinalRenderPlan | null = renderThisFinal
         ? { sourceStart: sourceStartAt, elapsedStart: initialElapsed, percent: bpmRef.current, paused: !!opts?.paused, ready: false }
@@ -1571,7 +1574,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         renderAbortRef.current = controller;
         const request = { url: finalUrl, cacheKey: String(track.id) + '|' + String(track.audioUrl), percent: renderPlan.percent,
           sourceStart: renderPlan.sourceStart, elapsedStart: renderPlan.elapsedStart,
-          slotSeconds: danceSlotRef.current, naturalEnd: naturalEndRef.current, signal: controller.signal };
+          slotSeconds: danceSlotRef.current, naturalEnd: naturalEndRef.current, fadeInSeconds: danceFadeInRef.current, signal: controller.signal };
         if (!seamless) lastRenderSourceRef.current = { trackId: track.id, url: request.url, cacheKey: request.cacheKey };
         let prepared: RenderedFinalAudio | undefined;
         // A browser that never finishes preparing must not leave Finals loading forever.

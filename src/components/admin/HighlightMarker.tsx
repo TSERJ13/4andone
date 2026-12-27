@@ -12,12 +12,15 @@ const fmt = (s: number) => formatTimeInput(s) || '0:00';
  * Waveform timeline. Click anywhere to listen from there; press "Mark" (or drag the dots) to put the
  * 2nd and 3rd highlight where they begin. In Final Mode a highlight starts 2 s earlier with a soft fade-in.
  */
-export default function HighlightMarker({ file, audioUrl, h2, h3, onMark }: {
+export default function HighlightMarker({ file, audioUrl, h1, h2, h3, onMark, withFirst = false }: {
   file: File | null;
   audioUrl?: string;
+  h1?: number;
   h2?: number;
   h3?: number;
-  onMark: (which: 2 | 3, seconds: number | undefined) => void;
+  onMark: (which: 1 | 2 | 3, seconds: number | undefined) => void;
+  /** Also mark the 1st highlight (by default the 1st is the start of the recording). */
+  withFirst?: boolean;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -28,7 +31,7 @@ export default function HighlightMarker({ file, audioUrl, h2, h3, onMark }: {
   const [now, setNow] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const dragRef = useRef<2 | 3 | null>(null);
+  const dragRef = useRef<1 | 2 | 3 | null>(null);
 
   // Source: the picked file, or the saved track (signed address)
   useEffect(() => {
@@ -96,10 +99,11 @@ export default function HighlightMarker({ file, audioUrl, h2, h3, onMark }: {
 
   const seekTo = (t: number) => { const a = audioRef.current; if (a) a.currentTime = t; };
   const toggle = () => { const a = audioRef.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); };
-  const mark = (which: 2 | 3) => { const t = audioRef.current?.currentTime ?? 0; if (t > 0) onMark(which, Math.round(t)); };
+  const mark = (which: 1 | 2 | 3) => { const t = audioRef.current?.currentTime ?? 0; if (t > 0) onMark(which, Math.round(t)); };
 
   if (!file && !audioUrl) return null;
-  const dot = (which: 2 | 3, value?: number) => {
+  const COLORS = { 1: '#3b82f6', 2: '#f59e0b', 3: '#22c55e' } as const;
+  const dot = (which: 1 | 2 | 3, value?: number) => {
     const left = pct(value);
     if (left === null) return null;
     return (
@@ -107,9 +111,9 @@ export default function HighlightMarker({ file, audioUrl, h2, h3, onMark }: {
         onPointerDown={e => { e.stopPropagation(); dragRef.current = which; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
         onPointerMove={e => { if (dragRef.current === which) onMark(which, Math.round(timeAt(e.clientX))); }}
         onPointerUp={() => { dragRef.current = null; if (value) seekTo(Math.max(0, value - 2)); }}
-        title={`${which === 2 ? '2nd' : '3rd'} highlight ${fmt(value || 0)}`}
-        style={{ position: 'absolute', left: `${left}%`, top: 0, bottom: 0, width: 2, background: which === 2 ? '#f59e0b' : '#22c55e', cursor: 'ew-resize', transform: 'translateX(-1px)' }}>
-        <div style={{ position: 'absolute', top: -9, left: -9, width: 20, height: 20, borderRadius: '50%', background: which === 2 ? '#f59e0b' : '#22c55e', color: '#000', fontWeight: 800, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #000', touchAction: 'none' }}>{which}</div>
+        title={`${which}. highlight ${fmt(value || 0)}`}
+        style={{ position: 'absolute', left: `${left}%`, top: 0, bottom: 0, width: 2, background: COLORS[which], cursor: 'ew-resize', transform: 'translateX(-1px)' }}>
+        <div style={{ position: 'absolute', top: -9, left: -9, width: 20, height: 20, borderRadius: '50%', background: COLORS[which], color: '#000', fontWeight: 800, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #000', touchAction: 'none' }}>{which}</div>
       </div>
     );
   };
@@ -126,13 +130,15 @@ export default function HighlightMarker({ file, audioUrl, h2, h3, onMark }: {
         style={{ position: 'relative', height: 90, borderRadius: 12, background: 'rgba(0,0,0,.55)', border: '1px solid rgba(255,255,255,.12)', cursor: 'pointer', marginTop: 8 }}>
         <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
         {pct(now) !== null && <div style={{ position: 'absolute', left: `${pct(now)}%`, top: 0, bottom: 0, width: 2, background: '#ef4444', pointerEvents: 'none' }} />}
-        {dot(2, h2)}{dot(3, h3)}
+        {withFirst && dot(1, h1)}{dot(2, h2)}{dot(3, h3)}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <button type="button" style={btn} onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={16} /> : <Play size={16} />}</button>
         <span style={{ fontVariantNumeric: 'tabular-nums', opacity: .85, minWidth: 90 }}>{fmt(now)} / {fmt(total)}</span>
+        {withFirst && <button type="button" style={{ ...btn, borderColor: COLORS[1] }} onClick={() => mark(1)}>● Mark 1st here</button>}
         <button type="button" style={{ ...btn, borderColor: '#f59e0b' }} onClick={() => mark(2)}>● Mark 2nd here</button>
         <button type="button" style={{ ...btn, borderColor: '#22c55e' }} onClick={() => mark(3)}>● Mark 3rd here</button>
+        {withFirst && h1 ? <button type="button" style={btn} onClick={() => onMark(1, undefined)}>Clear 1st</button> : null}
         {h2 ? <button type="button" style={btn} onClick={() => onMark(2, undefined)}>Clear 2nd</button> : null}
         {h3 ? <button type="button" style={btn} onClick={() => onMark(3, undefined)}>Clear 3rd</button> : null}
       </div>

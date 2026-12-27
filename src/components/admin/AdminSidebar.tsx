@@ -20,7 +20,8 @@ import {
   Send,
   Upload,
   HardDrive,
-  RefreshCw
+  RefreshCw,
+  Trophy
 } from 'lucide-react';
 import { useNewInquiries } from '@/hooks/useNewInquiries';
 
@@ -79,6 +80,7 @@ const AdminSidebar = ({ isCollapsed, onToggle }: { isCollapsed: boolean, onToggl
         { icon: <Upload size={20} />, label: 'Upload Music', href: '/admin/upload' },
         { icon: <Disc size={20} />, label: 'Album Builder', href: '/admin/albums' },
         { icon: <Folders size={20} />, label: 'Dance Styles', href: '/admin/taxonomy' },
+        { icon: <Trophy size={20} />, label: 'Paso Highlights', href: '/admin/paso' },
       ],
     },
     {

@@ -31,7 +31,7 @@ export default function PasoFinalPicker({ onClose, inline = false }: { onClose: 
           >
             <span className="paso-picker-n">{option.n}</span>
             <span>Highlight {option.n}</span>
-            <span className="paso-picker-t">{option.n === 1 ? 'from the start' : `from ${label(option.start)}`}</span>
+            <span className="paso-picker-t">{option.start === 0 ? 'from the start' : `from ${label(option.start)}`}</span>
           </button>
         ))}
       </div>

@@ -672,7 +672,7 @@ const AddTrackModal = ({ isOpen, onClose, onAdd, initialData }: AddTrackModalPro
                   </div>
                   <HighlightMarker file={selectedFile} audioUrl={initialData?.audioUrl}
                     h2={parseTimeInput(pasoH2) || undefined} h3={parseTimeInput(pasoH3) || undefined}
-                    onMark={(which, sec) => (which === 2 ? setPasoH2 : setPasoH3)(formatTimeInput(sec))} />
+                    onMark={(which, sec) => { if (which === 2) setPasoH2(formatTimeInput(sec)); else if (which === 3) setPasoH3(formatTimeInput(sec)); }} />
                 </div>
               )}
 

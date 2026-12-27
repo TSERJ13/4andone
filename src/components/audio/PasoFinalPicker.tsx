@@ -11,13 +11,13 @@ export const needsHighlightChoice = (track: any): boolean => hasMarkedHighlights
 /**
  * "Which part?" chooser for Paso Doble. Highlight 1 is the start of the recording; 2 and 3 are the times marked in the admin.
  */
-export default function PasoFinalPicker({ onClose }: { onClose: () => void }) {
+export default function PasoFinalPicker({ onClose, inline = false }: { onClose: () => void; inline?: boolean }) {
   const { currentTrack, startFinalAt } = useAudio();
   const options = highlightOptions(currentTrack as any);
   if (options.length === 0) return null;
   const label = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   return (
-    <div className="paso-picker" role="dialog" aria-label="Choose the Paso Doble highlight" onClick={e => e.stopPropagation()}>
+    <div className="paso-picker" style={inline ? { position: 'static' } : undefined} role="dialog" aria-label="Choose the Paso Doble highlight" onClick={e => e.stopPropagation()}>
       <div className="paso-picker-head">
         <strong>Final · choose the part</strong>
         <button type="button" onClick={onClose} aria-label="Close"><X size={16} /></button>

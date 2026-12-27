@@ -103,3 +103,16 @@ export function withHighlightTags(tags: string[], h2?: number, h3?: number, h1?:
   if (h3 && h3 > 0) rest.push(`paso-h3:${Math.round(h3)}`);
   return rest;
 }
+
+export type HighlightSegment = { n: HighlightChoice; start: number; end: number };
+
+/** The playable parts of a Paso Doble: H1 runs to where H2 begins, H2 to where H3 begins, the last one to the end of the recording. */
+export function highlightSegments(track?: PasoTrack | null): HighlightSegment[] {
+  const options = highlightOptions(track);
+  if (options.length === 0) return [];
+  const duration = Number(track?.duration) || 0;
+  return options.map((option, i) => ({
+    n: option.n, start: option.start,
+    end: options[i + 1] ? options[i + 1].start : (duration > option.start ? duration : option.start + 60),
+  }));
+}

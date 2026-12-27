@@ -17,7 +17,7 @@ import { trackInAlbum } from '@/utils/albumMatch';
 import { playOrder, queueFromContext } from '@/utils/playQueue';
 import { recordTrackPlayed } from '@/utils/history';
 import { FinalsClock, FINAL_DANCE_SECONDS, FINAL_REST_SECONDS, FINAL_FADE_SECONDS, FINAL_REST_URL, playbackRateFor, setMusicTempo } from '@/utils/finals';
-import { HIGHLIGHT_FADE_IN_SECONDS, isPasoDoble, hasMarkedHighlights, highlightOptions, highlightStartFor, pasoDanceSlot, readHighlightPreference, type HighlightChoice } from '@/utils/pasoHighlights';
+import { type HighlightSegment, HIGHLIGHT_FADE_IN_SECONDS, isPasoDoble, hasMarkedHighlights, highlightOptions, highlightStartFor, pasoDanceSlot, readHighlightPreference, type HighlightChoice } from '@/utils/pasoHighlights';
 
 interface AudioContextType {
   isPlaying: boolean;
@@ -54,6 +54,10 @@ interface AudioContextType {
   toggleFinalMode: () => void;
   /** Paso Doble: run the playing track as a Final dance beginning at this recording position (a chosen highlight). */
   startFinalAt: (startSeconds: number) => void;
+  /** Paso Doble highlight: play only this part of the track (Repeat loops the part). null = the whole track again. */
+  playHighlight: (segment: HighlightSegment | null) => void;
+  /** The highlight part being played, or null. Time and duration shown by the player are relative to it. */
+  highlightSegment: HighlightSegment | null;
   seek: (time: number) => void;
   seekRelative: (seconds: number) => void;
   playNext: () => void;
@@ -532,6 +536,15 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Length of the CURRENT dance in real seconds: 1:45, or less for a Paso Doble recording that ends sooner (then it simply ends).
   const danceSlotRef = useRef(FINAL_DANCE_SECONDS);
   const naturalEndRef = useRef(false);
+  // Highlight playback (Paso Doble): only [start, end) of the track plays; Repeat loops that part.
+  const segmentRef = useRef<(HighlightSegment & { trackId: any }) | null>(null);
+  const [highlightSegment, setHighlightSegmentState] = useState<HighlightSegment | null>(null);
+  const setSegment = (seg: (HighlightSegment & { trackId: any }) | null) => {
+    segmentRef.current = seg;
+    setHighlightSegmentState(seg ? { n: seg.n, start: seg.start, end: seg.end } : null);
+  };
+  // The segment's positions are in seconds of the recording; a prepared slowed file is shorter/longer by its speed.
+  const segToElement = (seconds: number): number => normalRenderedRef.current ? seconds / playbackRateFor(normalRenderedRef.current.percent) : seconds;
   const danceFadeInRef = useRef(0); // seconds of soft fade-in for a Paso Doble dance that begins at a later highlight
   const finalSlotLeft = () => naturalEndRef.current ? Infinity : Math.max(0.1, danceSlotRef.current - finalsClockRef.current.elapsed);
   const monitorPlaybackRef = useRef<(() => void) | null>(null);
@@ -1246,6 +1259,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const playAudioRef = useRef<() => Promise<void> | void>(() => {});
 
   const loadTrack = async (track: any, isRetry = false, forceFinalMode?: boolean, opts?: LoadOptions) => {
+    // A highlight part belongs to its track: another track (or Final Mode) ends it.
+    if (segmentRef.current && (forceFinalMode === true || track?.id !== segmentRef.current.trackId)) setSegment(null);
     // Paso Doble: a Final dance begins at the chosen highlight (highlight 1 = the start of the recording).
     // The dance clock still starts at 0, so this is not treated as a resumed dance.
     if (forceFinalMode === true && !isFitnessRef.current && opts?.startAt === undefined && opts?.finalElapsed === undefined
@@ -1860,7 +1875,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 // Repeat off → the next song of the same dance (Shuffle order when on)
                 playNextRef.current();
               } else {
-                audio.currentTime = 0;
+                audio.currentTime = segmentRef.current ? segToElement(segmentRef.current.start) : 0;
                 setCurrentTime(0);
                 audio.play().catch(() => {});
               }
@@ -1956,6 +1971,14 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
 
             const currentTimeVal = audio.currentTime;
+
+            // Highlight part: at its end, loop it (Repeat) or move on to the next song.
+            const seg = segmentRef.current;
+            if (seg && !isFinalModeRef.current && isPlayingRef.current && !audio.seeking && currentTimeVal >= segToElement(seg.end) - 0.05) {
+              if (isRepeatRef.current) { audio.currentTime = segToElement(seg.start); setCurrentTime(0); }
+              else playNextRef.current();
+              return;
+            }
 
             // 0. 15-SECOND REAL PLAYBACK QUALIFICATION (FOR THE 5-TRACK AD BREAK)
             // isPremiumRef (not the closure value) so a login/subscription made
@@ -2061,7 +2084,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setMusicTempo(audio, playsAtOne ? 100 : bpmRef.current);
           // Loop short recordings to fill 105 real seconds at the selected speed.
           // The slot clock, not the recording's natural end, advances Finals.
-          audio.loop = !renderPlan && !naturalEndRef.current && ((isFinalModeRef.current && !isFitnessRef.current) || (!isFinalModeRef.current && isRepeatRef.current));
+          audio.loop = !renderPlan && !naturalEndRef.current && !segmentRef.current && ((isFinalModeRef.current && !isFitnessRef.current) || (!isFinalModeRef.current && isRepeatRef.current));
           audio.src = url;
           audio.load();
           swappingSourceRef.current = false; // the element now holds the new track
@@ -2900,6 +2923,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const seek = React.useCallback((time: number) => {
     // Finals exposes a session timeline, not a seekable track timeline.
     if (isFinalModeRef.current || isPauseCountdownRef.current || !Number.isFinite(time)) return;
+    const seg = segmentRef.current;
+    if (seg) time = Math.min(seg.end - 0.1, Math.max(seg.start, time + seg.start)); // the bar is relative to the highlight part
     if (nativePlayerRef.current) {
       const trackDur = duration || nativePlayerRef.current.duration || 0;
       const safeTime = Math.max(0, Math.min(time, trackDur || 999999));
@@ -3005,6 +3030,19 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           paused: plan && !plan.ready ? plan.paused : audio.paused, renderFinal: wantRender });
       }
     }
+  }, []);
+
+  const playHighlight = React.useCallback((segment: HighlightSegment | null) => {
+    const track = playingTrackRef.current;
+    if (!track) return;
+    if (!segment) {
+      setSegment(null);
+      const a = nativePlayerRef.current;
+      if (a && !isFinalModeRef.current) a.loop = isRepeatRef.current;
+      return;
+    }
+    setSegment({ ...segment, trackId: track.id });
+    loadTrackRef.current(track, true, false, { startAt: segment.start });
   }, []);
 
   const startFinalAt = React.useCallback((startSeconds: number) => {
@@ -3242,7 +3280,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isLoaded,
     bpm,
     isFinalMode,
-    duration,
+    duration: highlightSegment ? Math.max(0, highlightSegment.end - highlightSegment.start) : duration,
     title,
     artist,
     trackId,
@@ -3265,6 +3303,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toggleShuffle,
     toggleFinalMode,
     startFinalAt,
+    playHighlight,
+    highlightSegment,
     seek,
     seekRelative,
     playNext,
@@ -3283,17 +3323,18 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }), [
     isPlaying, isLoaded, bpm, isFinalMode, duration, title, artist, trackId, currentTrack,
     error, volume, isRepeat, isShuffle, shuffleSeed, isLoading, isPauseCountdown, isFitness, togglePlay,
-    loadTrackStable, setBpm, setVolume, toggleRepeat, toggleShuffle, toggleFinalMode, startFinalAt, seek,
+    loadTrackStable, setBpm, setVolume, toggleRepeat, toggleShuffle, toggleFinalMode, startFinalAt, playHighlight, highlightSegment, seek,
     seekRelative, playNext, playPrevious, stop, activeMode, sessionTracks, fitnessTargetTime,
     isAdModalOpen, setAdModalOpen, pauseForBreak, songsPlayedCount, queueTracks
   ]);
 
   const timeValue = useMemo<AudioTimeType>(() => ({
-    currentTime,
-    trackCurrentTime,
+    // A highlight part shows its own clock: 0:00 at its start, its length as the total.
+    currentTime: highlightSegment ? Math.max(0, currentTime - highlightSegment.start) : currentTime,
+    trackCurrentTime: highlightSegment ? Math.max(0, trackCurrentTime - highlightSegment.start) : trackCurrentTime,
     pauseTime,
     sessionDuration
-  }), [currentTime, trackCurrentTime, pauseTime, sessionDuration]);
+  }), [currentTime, trackCurrentTime, pauseTime, sessionDuration, highlightSegment]);
 
   return (
     <PlayerContext.Provider value={controlsValue}>

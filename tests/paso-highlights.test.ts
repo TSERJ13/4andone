@@ -65,7 +65,7 @@ describe('paso doble highlights', () => {
   it('writes the markers into the tags without touching the other tags', () => {
     expect(withHighlightTags(['paso-wdsf', 'paso-h2:10', 'Blackpool'], 72, 118)).toEqual(['paso-wdsf', 'Blackpool', 'paso-h2:72', 'paso-h3:118']);
     expect(withHighlightTags(['x'], 72, undefined, 5)).toEqual(['x', 'paso-h1:5', 'paso-h2:72']);
-    expect(highlightStartFor(paso({ tags: ['paso-h1:10'] }), '1')).toBe(8); // marked 1st highlight, with the lead-in
+    expect(highlightStartFor(paso({ tags: ['paso-h1:10'] }), '1')).toBe(0); // the 1st highlight is always the start
     expect(withHighlightTags(['paso-h2:10', 'x'], undefined, undefined)).toEqual(['x']);
   });
 });

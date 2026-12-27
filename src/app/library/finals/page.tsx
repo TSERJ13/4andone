@@ -298,6 +298,7 @@ const FinalsPage = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [latinStartDance, setLatinStartDance] = useState('Samba');
   const [pasoDuration, setPasoDuration] = useState('All');
+  const [pasoHighlight, setPasoHighlight] = useState<'1' | '2' | '3' | 'random'>('1');
 
   // Load last played final program & prefs
   useEffect(() => {
@@ -314,6 +315,7 @@ const FinalsPage = () => {
         const parsed = JSON.parse(savedPrefs);
         if (parsed.latinStartDance) setLatinStartDance(parsed.latinStartDance);
         if (parsed.pasoDuration) setPasoDuration(parsed.pasoDuration);
+        if (['1', '2', '3', 'random'].includes(parsed.pasoHighlight)) setPasoHighlight(parsed.pasoHighlight);
       } catch (e) {}
     }
   }, []);
@@ -328,7 +330,8 @@ const FinalsPage = () => {
   const saveSettings = () => {
     localStorage.setItem('final_mode_prefs', JSON.stringify({
       latinStartDance,
-      pasoDuration
+      pasoDuration,
+      pasoHighlight
     }));
     setShowSettingsModal(false);
   };
@@ -925,6 +928,25 @@ const FinalsPage = () => {
                     Long (&gt;1:50)
                   </button>
                 </div>
+              </div>
+
+              <div className="yt-setting-group">
+                <label>Paso Doble Highlight (which part to dance)</label>
+                <div className="yt-modal-chips-group">
+                  {([['1', '1st (start)'], ['2', '2nd'], ['3', '3rd'], ['random', 'Random']] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`yt-modal-chip ${pasoHighlight === value ? 'active' : ''}`}
+                      onClick={() => setPasoHighlight(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p style={{ fontSize: 12, opacity: 0.7, margin: '8px 0 0' }}>
+                  Used when a Paso Doble track has its 2nd/3rd highlight marked (set in the admin). Tracks without it start from the beginning.
+                </p>
               </div>
             </div>
 

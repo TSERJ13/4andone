@@ -17,6 +17,7 @@ import { trackInAlbum } from '@/utils/albumMatch';
 import { playOrder, queueFromContext } from '@/utils/playQueue';
 import { recordTrackPlayed } from '@/utils/history';
 import { FinalsClock, FINAL_DANCE_SECONDS, FINAL_REST_SECONDS, FINAL_FADE_SECONDS, FINAL_REST_URL, playbackRateFor, setMusicTempo } from '@/utils/finals';
+import { isPasoDoble, hasMarkedHighlights, highlightOptions, highlightStartFor, pasoDanceSlot, readHighlightPreference, type HighlightChoice } from '@/utils/pasoHighlights';
 
 interface AudioContextType {
   isPlaying: boolean;
@@ -51,6 +52,8 @@ interface AudioContextType {
   toggleRepeat: () => void;
   toggleShuffle: () => void;
   toggleFinalMode: () => void;
+  /** Paso Doble: run the playing track as a Final dance beginning at this recording position (a chosen highlight). */
+  startFinalAt: (startSeconds: number) => void;
   seek: (time: number) => void;
   seekRelative: (seconds: number) => void;
   playNext: () => void;
@@ -84,8 +87,21 @@ const PlayerTimeContext = createContext<AudioTimeType | undefined>(undefined);
 
 // Every dance gets 105 real playback seconds, including its 3-second fade.
 // Fitness retains its independent continuous-workout duration.
-const finalLimitFor = (track: { duration?: number } | undefined, fitness: boolean): number =>
-  fitness ? (track?.duration || 180) : FINAL_DANCE_SECONDS;
+// Paso Doble: where this track's dance starts (the highlight the listener chose, or the setting, 'random' decided once per
+// program) and how long the dance is. A recording that is shorter than the slot plays to its natural end.
+const finalStartCache = new Map<string, number>();
+let finalEstimateRate = 1; // tempo used for the program's total time
+const finalStartFor = (track: any): number => {
+  if (!isPasoDoble(track) || !hasMarkedHighlights(track)) return 0;
+  const key = String(track?.id ?? track?.title);
+  const known = finalStartCache.get(key);
+  if (known !== undefined) return known;
+  const start = highlightStartFor(track, readHighlightPreference());
+  finalStartCache.set(key, start);
+  return start;
+};
+const finalLimitFor = (track: { duration?: number; style?: string | null; tags?: string[] | null } | undefined, fitness: boolean): number =>
+  fitness ? (track?.duration || 180) : pasoDanceSlot(track, finalStartFor(track), finalEstimateRate).slotSeconds;
 
 // Every 5 qualified tracks (15s+ of real listening) a free user gets an ad break.
 const AD_EVERY_TRACKS = 5;
@@ -312,7 +328,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (liveCtx && (liveCtx.state as string) !== 'running') { try { void liveCtx.resume().catch(() => {}); } catch { /* ignore */ } }
     const normal = liveNormalRef.current;
     const el = nativePlayerRef.current;
-    const slot = (normal && (!isFinalModeRef.current || isFitnessRef.current)) ? Infinity : Math.max(0.1, FINAL_DANCE_SECONDS - finalsClockRef.current.elapsed);
+    const slot = (normal && (!isFinalModeRef.current || isFitnessRef.current)) ? Infinity : finalSlotLeft();
     if (normal && !liveStartedRef.current && el) {
       const basePos = Math.max(liveSourceStartRef.current, el.currentTime || 0);
       liveSourceStartRef.current = basePos + LIVE_START_LEAD * playbackRateFor(bpmRef.current);
@@ -328,7 +344,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         void engine.setRate(bpmRef.current);
       } else {
         finalsDiag(`live music starts · source ${liveSourceStartRef.current.toFixed(1)}s · ${Math.round(bpmRef.current)}% · ${normal ? 'normal listening' : 'fade in ' + Math.max(0, slot - FINAL_FADE_SECONDS).toFixed(0) + 's'}`);
-        engine.start({ sourceStart: liveSourceStartRef.current, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current })
+        engine.start({ sourceStart: liveSourceStartRef.current, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current, loop: !naturalEndRef.current })
           .catch(error => finalsDiag(`live start FAILED: ${String((error as any)?.message || error).slice(0, 60)}`));
       }
       const t0 = liveCtx?.currentTime ?? 0;
@@ -376,8 +392,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (!liveNormalRef.current || !liveStartedRef.current || el.paused) return;
         const eng = liveEngineRef.current; if (!eng) return;
         const rate = playbackRateFor(bpmRef.current);
-        const slot = (isFinalModeRef.current && !isFitnessRef.current) ? Math.max(0.1, FINAL_DANCE_SECONDS - finalsClockRef.current.elapsed) : Infinity;
-        void eng.start({ sourceStart: el.currentTime + 0.04 * rate, percent: bpmRef.current, slotSeconds: slot, when: eng.ctx.currentTime + 0.04 });
+        const slot = (isFinalModeRef.current && !isFitnessRef.current) ? finalSlotLeft() : Infinity;
+        void eng.start({ sourceStart: el.currentTime + 0.04 * rate, percent: bpmRef.current, slotSeconds: slot, when: eng.ctx.currentTime + 0.04, loop: !naturalEndRef.current });
       },
     };
     el.addEventListener('pause', handlers.pause);
@@ -507,11 +523,16 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const sessionTracksRef = useRef(sessionTracks);
   // Program selection and loadTrack happen in the same click, before effects.
   const setSessionTracks = useCallback((next: Track[]) => {
+    finalStartCache.clear(); // a new program decides its Paso Doble starts again
     sessionTracksRef.current = next;
     sessionIndexRef.current = -1;
     setSessionTracksState(next);
   }, []);
   const finalsClockRef = useRef(new FinalsClock());
+  // Length of the CURRENT dance in real seconds: 1:45, or less for a Paso Doble recording that ends sooner (then it simply ends).
+  const danceSlotRef = useRef(FINAL_DANCE_SECONDS);
+  const naturalEndRef = useRef(false);
+  const finalSlotLeft = () => naturalEndRef.current ? Infinity : Math.max(0.1, danceSlotRef.current - finalsClockRef.current.elapsed);
   const monitorPlaybackRef = useRef<(() => void) | null>(null);
   const restRunningRef = useRef(false);
   const cancelLoadRef = useRef<(() => void) | null>(null);
@@ -690,7 +711,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     return () => { finalLockProvider = null; };
   }, []);
-  useEffect(() => { bpmRef.current = bpm; }, [bpm]);
+  useEffect(() => { bpmRef.current = bpm; finalEstimateRate = playbackRateFor(bpm); }, [bpm]);
   useEffect(() => { volumeRef.current = volume; }, [volume]);
 
   // Reactive Session Duration Calculation
@@ -1224,6 +1245,13 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const playAudioRef = useRef<() => Promise<void> | void>(() => {});
 
   const loadTrack = async (track: any, isRetry = false, forceFinalMode?: boolean, opts?: LoadOptions) => {
+    // Paso Doble: a Final dance begins at the chosen highlight (highlight 1 = the start of the recording).
+    // The dance clock still starts at 0, so this is not treated as a resumed dance.
+    if (forceFinalMode === true && !isFitnessRef.current && opts?.startAt === undefined && opts?.finalElapsed === undefined
+        && !opts?.liveHandoff && !opts?.nativeHandoff && !opts?.prepared && isPasoDoble(track)) {
+      const highlightStart = finalStartFor(track);
+      if (highlightStart > 0) opts = { ...opts, startAt: highlightStart, finalElapsed: 0 };
+    }
     // opts.startAt: continue the same track from this position (used when the
     // output element has to be swapped mid-track — see setBpm).
     const sourceStartAt = opts?.startAt && opts.startAt > 0 ? opts.startAt : 0;
@@ -1343,6 +1371,12 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const initialElapsed = Number.isFinite(opts?.finalElapsed)
         ? Math.min(FINAL_DANCE_SECONDS, Math.max(0, opts!.finalElapsed!))
         : startAt ? Math.min(FINAL_DANCE_SECONDS - FINAL_FADE_SECONDS, startAt / playbackRateFor(bpmRef.current)) : 0;
+      // How long this dance lasts: 1:45, or less for a Paso Doble recording that ends sooner (it then plays to its end).
+      const pasoSlot = (isFinalModeRef.current && !isFitnessRef.current)
+        ? pasoDanceSlot(track, sourceStartAt, playbackRateFor(bpmRef.current), initialElapsed)
+        : { slotSeconds: FINAL_DANCE_SECONDS, naturalEnd: false };
+      naturalEndRef.current = pasoSlot.naturalEnd;
+      danceSlotRef.current = pasoSlot.slotSeconds;
       const renderPlan: FinalRenderPlan | null = renderThisFinal
         ? { sourceStart: sourceStartAt, elapsedStart: initialElapsed, percent: bpmRef.current, paused: !!opts?.paused, ready: false }
         : null;
@@ -1536,7 +1570,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const controller = new AbortController();
         renderAbortRef.current = controller;
         const request = { url: finalUrl, cacheKey: String(track.id) + '|' + String(track.audioUrl), percent: renderPlan.percent,
-          sourceStart: renderPlan.sourceStart, elapsedStart: renderPlan.elapsedStart, signal: controller.signal };
+          sourceStart: renderPlan.sourceStart, elapsedStart: renderPlan.elapsedStart,
+          slotSeconds: danceSlotRef.current, naturalEnd: naturalEndRef.current, signal: controller.signal };
         if (!seamless) lastRenderSourceRef.current = { trackId: track.id, url: request.url, cacheKey: request.cacheKey };
         let prepared: RenderedFinalAudio | undefined;
         // A browser that never finishes preparing must not leave Finals loading forever.
@@ -1560,7 +1595,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             const startedAt = Date.now();
             await Promise.race([engine.decodeAndLoad(finalUrl, request.cacheKey, controller.signal), deadline]);
             finalsDiag(`live engine ready in ${((Date.now() - startedAt) / 1000).toFixed(1)}s · audio ${ctx.state} · ${Math.round(ctx.sampleRate)} Hz`);
-            const slot = FINAL_DANCE_SECONDS - renderPlan.elapsedStart;
+            const slot = Math.max(1, danceSlotRef.current - renderPlan.elapsedStart);
             prepared = { blob: silentWav(slot), percent: 100, sourceStart: renderPlan.sourceStart,
               sourceDuration: engine.sourceDuration, elapsedStart: renderPlan.elapsedStart, duration: slot };
           }
@@ -1794,7 +1829,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (isFinalModeRef.current) {
               // If pause was already triggered by ontimeupdate, do nothing
               if (isPauseCountdownRef.current) return;
-              if (!isFitnessRef.current && finalsClockRef.current.sample(audio.currentTime, audio.duration) < FINAL_DANCE_SECONDS) {
+              if (!isFitnessRef.current && !naturalEndRef.current && finalsClockRef.current.sample(audio.currentTime, audio.duration) < danceSlotRef.current) {
                 audio.currentTime = 0;
                 audio.play().catch(() => setError('Tap Play to continue this dance.'));
                 return;
@@ -1974,7 +2009,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             // 2. Fixed real-time dance slot. Tempo affects music, not the timer.
             if (isFinalModeRef.current && !isFitnessRef.current && isPlayingRef.current && !audio.seeking) {
               const elapsed = finalsClockRef.current.sample(audio.currentTime, audio.duration);
-              const remaining = FINAL_DANCE_SECONDS - elapsed;
+              const remaining = danceSlotRef.current - elapsed;
               const g = gainNodeRef.current;
               const ctx = audioCtxRef.current;
               if (remaining <= 0) {
@@ -2023,7 +2058,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setMusicTempo(audio, playsAtOne ? 100 : bpmRef.current);
           // Loop short recordings to fill 105 real seconds at the selected speed.
           // The slot clock, not the recording's natural end, advances Finals.
-          audio.loop = !renderPlan && ((isFinalModeRef.current && !isFitnessRef.current) || (!isFinalModeRef.current && isRepeatRef.current));
+          audio.loop = !renderPlan && !naturalEndRef.current && ((isFinalModeRef.current && !isFitnessRef.current) || (!isFinalModeRef.current && isRepeatRef.current));
           audio.src = url;
           audio.load();
           swappingSourceRef.current = false; // the element now holds the new track
@@ -2552,7 +2587,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       position = renderedSourcePosition(prepared, audio.currentTime);
       paused = audio.paused;
     }
-    if (elapsed >= FINAL_DANCE_SECONDS) return;
+    if (elapsed >= danceSlotRef.current) return;
     const reload = () => {
       finalsDiag('RELOAD path (music stops)');
       const a = nativePlayerRef.current, pr = renderedFinalRef.current, pl = renderPlanRef.current;
@@ -2564,7 +2599,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         pos = renderedSourcePosition(pr, a.currentTime);
         pz = a.paused;
       }
-      if (el >= FINAL_DANCE_SECONDS) return;
+      if (el >= danceSlotRef.current) return;
       loadTrackRef.current(track, true, true, { startAt: pos, finalElapsed: el, paused: pz, renderFinal: true });
     };
     // PLAYING: keep the music going while the new tempo is prepared, then switch at the
@@ -2578,18 +2613,18 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const nativeRate = prepared ? newRate / playbackRateFor(prepared.percent) : 1;
     const live = !paused && !!audio && !!prepared && !!plan?.ready && !!source && source!.trackId === track.id;
     if (live && swapPendingRef.current) return; // a hand-over is running; the tempo is checked again when it ends
-    const bridge = live && nativeRate >= 0.5 && nativeRate <= 2;
+    const bridge = live && nativeRate >= 0.5 && nativeRate <= 2 && !naturalEndRef.current;
     // The prepared file carries the fade at ITS end, so it must be replaced by a short faded
     // clip before the music reaches that point (normally at 1:42, the start of the fade).
     let swapAt = elapsed + RETEMPO_LEAD;
     if (bridge && audio && prepared) {
       const filePos = audio.currentTime;
-      const fadeStart = FINAL_DANCE_SECONDS - FINAL_FADE_SECONDS;
+      const fadeStart = danceSlotRef.current - FINAL_FADE_SECONDS;
       const bodyFadeAt = elapsed + (prepared.duration - FINAL_FADE_SECONDS - filePos) / nativeRate;
       swapAt = Math.min(fadeStart, bodyFadeAt - 0.5);
     }
-    const canSwap = bridge ? swapAt >= elapsed + 2.5 && swapAt < FINAL_DANCE_SECONDS - 0.5
-      : swapAt < FINAL_DANCE_SECONDS - FINAL_FADE_SECONDS - 3;
+    const canSwap = bridge ? swapAt >= elapsed + 2.5 && swapAt < danceSlotRef.current - 0.5
+      : swapAt < danceSlotRef.current - FINAL_FADE_SECONDS - 3;
 
     if (live && audio && prepared && source) {
       retempoAbortRef.current?.abort();
@@ -2716,8 +2751,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       liveHandoffRef.current = true;
       const sourceStart = a.currentTime + LIVE_START_LEAD * rate;
       liveSourceStartRef.current = sourceStart;
-      const slot = (isFinalModeRef.current && !isFitnessRef.current) ? Math.max(0.1, FINAL_DANCE_SECONDS - finalsClockRef.current.elapsed) : Infinity;
-      const at = await engine.start({ sourceStart, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current });
+      const slot = (isFinalModeRef.current && !isFitnessRef.current) ? finalSlotLeft() : Infinity;
+      const at = await engine.start({ sourceStart, percent: bpmRef.current, slotSeconds: slot, volume: volumeRef.current, loop: !naturalEndRef.current });
       attachLive(a);
       startOrResumeLive();
       const waitMs = Math.max(0, (at - ctx.currentTime) * 1000);
@@ -2945,7 +2980,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     cancelFadeAndRestore();
 
     if (liveActiveRef.current && liveNormalRef.current) {
-      const slot = (nextVal && !isFitnessRef.current) ? Math.max(0.1, FINAL_DANCE_SECONDS - finalsClockRef.current.elapsed) : Infinity;
+      const slot = (nextVal && !isFitnessRef.current) ? finalSlotLeft() : Infinity;
       liveEngineRef.current?.rearmSlot(slot);
       return;
     }
@@ -2967,6 +3002,15 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           paused: plan && !plan.ready ? plan.paused : audio.paused, renderFinal: wantRender });
       }
     }
+  }, []);
+
+  const startFinalAt = React.useCallback((startSeconds: number) => {
+    const track = playingTrackRef.current;
+    if (!track) return;
+    if (!isPremiumRef.current) { setIsSubscriptionModalOpen(true); return; }
+    const start = Math.max(0, Number(startSeconds) || 0);
+    finalStartCache.set(String(track.id ?? track.title), start);
+    loadTrackRef.current(track, false, true, { startAt: start, finalElapsed: 0 });
   }, []);
 
   // Normal mode: Next/Previous stay in the current dance (all albums) —
@@ -3214,6 +3258,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toggleRepeat,
     toggleShuffle,
     toggleFinalMode,
+    startFinalAt,
     seek,
     seekRelative,
     playNext,
@@ -3232,7 +3277,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }), [
     isPlaying, isLoaded, bpm, isFinalMode, duration, title, artist, trackId, currentTrack,
     error, volume, isRepeat, isShuffle, shuffleSeed, isLoading, isPauseCountdown, isFitness, togglePlay,
-    loadTrackStable, setBpm, setVolume, toggleRepeat, toggleShuffle, toggleFinalMode, seek,
+    loadTrackStable, setBpm, setVolume, toggleRepeat, toggleShuffle, toggleFinalMode, startFinalAt, seek,
     seekRelative, playNext, playPrevious, stop, activeMode, sessionTracks, fitnessTargetTime,
     isAdModalOpen, setAdModalOpen, pauseForBreak, songsPlayedCount, queueTracks
   ]);

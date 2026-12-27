@@ -35,6 +35,7 @@ export class FinalsLiveEngine {
   private running = false;
   private rate = 1;
   private pendingStart: { sourceStart: number; slotSeconds: number; at: number } | null = null;
+  private loopOn = true;
 
   constructor(ctx: BaseAudioContext) {
     this.ctx = ctx;
@@ -198,7 +199,7 @@ export class FinalsLiveEngine {
   }
 
   /** Start playing from a source position. `slotSeconds` is how much of the dance slot is left (the fade ends there). */
-  async start(options: { sourceStart: number; percent: number; slotSeconds: number; volume?: number; when?: number }): Promise<number> {
+  async start(options: { sourceStart: number; percent: number; slotSeconds: number; volume?: number; when?: number; loop?: boolean }): Promise<number> {
     if (!this.stretch) throw new Error('Live engine is not loaded');
     const at = options.when ?? this.ctx.currentTime + LIVE_START_LEAD;
     const rate = playbackRateFor(options.percent);
@@ -207,11 +208,13 @@ export class FinalsLiveEngine {
     this.armFade(at, options.slotSeconds);
     this.gate.gain.cancelScheduledValues(0);
     this.gate.gain.setValueAtTime(1, Math.max(0, this.ctx.currentTime));
-    const input = this.duration > 0 ? options.sourceStart % this.duration : 0;
+    const loop = options.loop !== false; // false: the recording plays once and then ends (no restart from the beginning)
+    this.loopOn = loop;
+    const input = this.duration > 0 ? (loop ? options.sourceStart % this.duration : Math.min(options.sourceStart, this.duration)) : 0;
     this.lastInput = input;
     this.running = true;
     this.pendingStart = { sourceStart: input, slotSeconds: options.slotSeconds, at };
-    await this.schedule({ output: at, input, active: true, rate, semitones: 0, loopStart: 0, loopEnd: this.duration });
+    await this.schedule({ output: at, input, active: true, rate, semitones: 0, loopStart: 0, loopEnd: loop ? this.duration : 0 });
     return at;
   }
 
@@ -223,7 +226,7 @@ export class FinalsLiveEngine {
     const pending = this.pendingStart;
     if (pending && this.ctx.currentTime < pending.at && when === undefined) {
       // Still in the start lead-in: restart with the new tempo instead of discarding the start.
-      return this.start({ sourceStart: pending.sourceStart, percent, slotSeconds: pending.slotSeconds, when: pending.at });
+      return this.start({ sourceStart: pending.sourceStart, percent, slotSeconds: pending.slotSeconds, when: pending.at, loop: this.loopOn });
     }
     return this.schedule({ output: when ?? this.ctx.currentTime + 0.03, active: true, rate: this.rate });
   }

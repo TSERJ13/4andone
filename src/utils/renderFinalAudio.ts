@@ -7,6 +7,10 @@ export type FinalRenderRequest = {
   percent: number;
   sourceStart?: number;
   elapsedStart?: number;
+  /** Length of the dance slot in real seconds (default 1:45). */
+  slotSeconds?: number;
+  /** The recording ends before the slot does (Paso Doble): render it once, to its end, with no restart and no fade. */
+  naturalEnd?: boolean;
   /** Ordinary listening: the whole recording at the chosen tempo, no fade, no 1:45 limit. */
   full?: boolean;
   signal: AbortSignal;
@@ -18,6 +22,7 @@ export type RenderedFinalAudio = {
   sourceDuration: number;
   elapsedStart: number;
   duration: number;
+  naturalEnd?: boolean;
 };
 export type FinalRenderPlan = {
   sourceStart: number;
@@ -125,8 +130,9 @@ async function renderOnce(request: FinalRenderRequest): Promise<RenderedFinalAud
   checkAbort(request.signal);
   if (typeof OfflineAudioContext === 'undefined') throw new Error('This browser cannot prepare Finals audio');
   const rate = playbackRateFor(request.percent);
-  const elapsedStart = Math.min(FINAL_DANCE_SECONDS, Math.max(0, request.elapsedStart ?? 0));
-  let seconds = FINAL_DANCE_SECONDS - elapsedStart;
+  const slot = request.slotSeconds && request.slotSeconds > 0 ? request.slotSeconds : FINAL_DANCE_SECONDS;
+  const elapsedStart = Math.min(slot, Math.max(0, request.elapsedStart ?? 0));
+  let seconds = slot - elapsedStart;
   if (!request.full && (!(seconds > 0) || !Number.isFinite(seconds))) throw new Error('This dance has already finished');
   if (!decodedCache || decodedCache.key !== request.cacheKey) {
     const bytes = await readAudio(request.url, request.signal);
@@ -143,6 +149,9 @@ async function renderOnce(request: FinalRenderRequest): Promise<RenderedFinalAud
   const sourceStart = Math.max(0, request.sourceStart ?? 0) % input.duration;
   if (!Number.isFinite(sourceStart)) throw new Error('Invalid audio position');
   if (request.full) seconds = input.duration / rate;
+  // A recording that ends before the slot: play it once to its end (never wrap back to the beginning)
+  const natural = !!request.naturalEnd && !request.full;
+  if (natural) seconds = Math.min(seconds, Math.max(0.5, (input.duration - sourceStart) / rate));
   const frames = Math.ceil(seconds * SAMPLE_RATE);
   let channels: Float32Array[];
   if (rate === 1) {
@@ -173,7 +182,7 @@ async function renderOnce(request: FinalRenderRequest): Promise<RenderedFinalAud
       // Tempo and pitch are INDEPENDENT here. A half-second lead lets the
       // processor compensate its latency before the first retained sample.
       await stretch.schedule({ output: PRE_ROLL_SECONDS, input: sourceStart,
-        active: true, rate, semitones: 0, loopStart: 0, loopEnd: input.duration });
+        active: true, rate, semitones: 0, loopStart: 0, loopEnd: natural ? 0 : input.duration });
       stretch.connect(context.destination);
       checkAbort(request.signal);
       const output = await context.startRendering();
@@ -185,8 +194,8 @@ async function renderOnce(request: FinalRenderRequest): Promise<RenderedFinalAud
     }
   }
   checkAbort(request.signal);
-  return { blob: encodeFinalWav(channels, SAMPLE_RATE, request.full ? 0 : FINAL_FADE_SECONDS), percent: rate * 100, sourceStart,
-    sourceDuration: input.duration, elapsedStart, duration: frames / SAMPLE_RATE };
+  return { blob: encodeFinalWav(channels, SAMPLE_RATE, request.full || natural ? 0 : FINAL_FADE_SECONDS), percent: rate * 100, sourceStart,
+    sourceDuration: input.duration, elapsedStart, duration: frames / SAMPLE_RATE, naturalEnd: natural };
 }
 
 /** Serialize large renders. Cancelled queued requests never decode or allocate. */

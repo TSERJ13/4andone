@@ -336,6 +336,7 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
 
       {/* Action Buttons Pill Row (Like, Speed, Final 1:45, Save) */}
       <div className="yt-mobile-actions-wrapper" ref={speedRef}>
+        {pasoPickerOpen && <div style={{ position: 'absolute', bottom: '105%', right: 8, left: 8, zIndex: 60 }}><PasoFinalPicker inline onClose={() => setPasoPickerOpen(false)} /></div>}
         <div className="yt-mobile-actions-row">
           <button
             type="button"

@@ -160,7 +160,7 @@ export class FinalsLiveEngine {
     }
   }
 
-  private armFade(at: number, slotSeconds: number): void {
+  private armFade(at: number, slotSeconds: number, fadeIn = 0): void {
     const gain = this.fade.gain;
     gain.cancelScheduledValues(0);
     const now = Math.max(0, this.ctx.currentTime);
@@ -171,6 +171,14 @@ export class FinalsLiveEngine {
       return;
     }
     if (!(slotSeconds > 0)) { gain.setValueAtTime(0, at); return; }
+    if (fadeIn > 0) { // a quiet start (Paso Doble highlight): rise gently, then the normal course
+      gain.setValueAtTime(0, at);
+      gain.linearRampToValueAtTime(1, at + fadeIn);
+      const end = at + slotSeconds - FINAL_FADE_SECONDS;
+      if (end > at + fadeIn) gain.setValueAtTime(1, end);
+      gain.linearRampToValueAtTime(0, at + slotSeconds);
+      return;
+    }
     const fadeStart = at + slotSeconds - FINAL_FADE_SECONDS;
     if (fadeStart > at) {
       gain.setValueAtTime(1, at);
@@ -199,13 +207,13 @@ export class FinalsLiveEngine {
   }
 
   /** Start playing from a source position. `slotSeconds` is how much of the dance slot is left (the fade ends there). */
-  async start(options: { sourceStart: number; percent: number; slotSeconds: number; volume?: number; when?: number; loop?: boolean }): Promise<number> {
+  async start(options: { sourceStart: number; percent: number; slotSeconds: number; volume?: number; when?: number; loop?: boolean; fadeIn?: number }): Promise<number> {
     if (!this.stretch) throw new Error('Live engine is not loaded');
     const at = options.when ?? this.ctx.currentTime + LIVE_START_LEAD;
     const rate = playbackRateFor(options.percent);
     this.rate = rate;
     if (options.volume !== undefined) this.master.gain.value = options.volume;
-    this.armFade(at, options.slotSeconds);
+    this.armFade(at, options.slotSeconds, options.fadeIn ?? 0);
     this.gate.gain.cancelScheduledValues(0);
     this.gate.gain.setValueAtTime(1, Math.max(0, this.ctx.currentTime));
     const loop = options.loop !== false; // false: the recording plays once and then ends (no restart from the beginning)

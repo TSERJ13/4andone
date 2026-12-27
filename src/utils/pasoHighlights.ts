@@ -10,14 +10,18 @@ export type HighlightChoice = 1 | 2 | 3;
 export type HighlightPreference = '1' | '2' | '3' | 'random';
 
 export const PASO_PREFS_KEY = 'final_mode_prefs';
+/** A highlight begins this long BEFORE the marked time, with a fade-in, so the previous part ends softly and the highlight does not start with a shout. */
+export const HIGHLIGHT_LEAD_SECONDS = 2;
+export const HIGHLIGHT_FADE_IN_SECONDS = 2.5;
+export const withLead = (start: number): number => (start > 0 ? Math.max(0, start - HIGHLIGHT_LEAD_SECONDS) : 0);
 const MIN_REMAINING_SECONDS = 12; // a highlight that leaves less than this of the recording is not offered
 
 export const isPasoDoble = (track?: PasoTrack | null): boolean =>
   (track?.style || '').trim().toLowerCase() === 'paso doble';
 
-const readTag = (tags: string[] | null | undefined, key: 'h2' | 'h3'): number | undefined => {
+const readTag = (tags: string[] | null | undefined, key: 'h1' | 'h2' | 'h3'): number | undefined => {
   for (const tag of tags || []) {
-    const match = /^paso-(h2|h3):(\d{1,4}(?:\.\d+)?)$/i.exec(String(tag).trim());
+    const match = /^paso-(h1|h2|h3):(\d{1,4}(?:\.\d+)?)$/i.exec(String(tag).trim());
     if (match && match[1].toLowerCase() === key) {
       const value = Number(match[2]);
       if (Number.isFinite(value) && value > 0) return value;
@@ -27,18 +31,18 @@ const readTag = (tags: string[] | null | undefined, key: 'h2' | 'h3'): number | 
 };
 
 /** The marked highlight starts (seconds), or undefined where nothing is marked. */
-export function pasoHighlights(track?: PasoTrack | null): { h2?: number; h3?: number } {
+export function pasoHighlights(track?: PasoTrack | null): { h1?: number; h2?: number; h3?: number } {
   if (!isPasoDoble(track)) return {};
-  return { h2: readTag(track?.tags, 'h2'), h3: readTag(track?.tags, 'h3') };
+  return { h1: readTag(track?.tags, 'h1'), h2: readTag(track?.tags, 'h2'), h3: readTag(track?.tags, 'h3') };
 }
 
 /** Highlights that can be started from: always 1 (the beginning), plus the marked ones that fit inside the recording. */
 export function highlightOptions(track?: PasoTrack | null): { n: HighlightChoice; start: number }[] {
   if (!isPasoDoble(track)) return [];
-  const { h2, h3 } = pasoHighlights(track);
+  const { h1, h2, h3 } = pasoHighlights(track);
   const duration = Number(track?.duration) || 0;
   const fits = (start?: number): start is number => start !== undefined && (duration <= 0 || duration - start >= MIN_REMAINING_SECONDS);
-  const list: { n: HighlightChoice; start: number }[] = [{ n: 1, start: 0 }];
+  const list: { n: HighlightChoice; start: number }[] = [{ n: 1, start: h1 ?? 0 }];
   if (fits(h2)) list.push({ n: 2, start: h2 });
   if (fits(h3)) list.push({ n: 3, start: h3 });
   return list;
@@ -50,8 +54,8 @@ export const hasMarkedHighlights = (track?: PasoTrack | null): boolean => highli
 export function highlightStartFor(track: PasoTrack | null | undefined, preference: HighlightPreference | HighlightChoice, random: () => number = Math.random): number {
   const options = highlightOptions(track);
   if (options.length === 0) return 0;
-  if (preference === 'random') return options[Math.floor(random() * options.length)].start;
-  return options.find(o => String(o.n) === String(preference))?.start ?? 0;
+  if (preference === 'random') return withLead(options[Math.floor(random() * options.length)].start);
+  return withLead(options.find(o => String(o.n) === String(preference))?.start ?? 0);
 }
 
 /**
@@ -92,8 +96,9 @@ export const formatTimeInput = (seconds?: number): string =>
   seconds && seconds > 0 ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` : '';
 
 /** Tags with the paso highlight markers replaced by the given ones (other tags untouched). */
-export function withHighlightTags(tags: string[], h2?: number, h3?: number): string[] {
-  const rest = tags.filter(t => !/^paso-h[23]:/i.test(t));
+export function withHighlightTags(tags: string[], h2?: number, h3?: number, h1?: number): string[] {
+  const rest = tags.filter(t => !/^paso-h[123]:/i.test(t));
+  if (h1 && h1 > 0) rest.push(`paso-h1:${Math.round(h1)}`);
   if (h2 && h2 > 0) rest.push(`paso-h2:${Math.round(h2)}`);
   if (h3 && h3 > 0) rest.push(`paso-h3:${Math.round(h3)}`);
   return rest;

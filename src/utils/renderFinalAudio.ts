@@ -9,6 +9,8 @@ export type FinalRenderRequest = {
   elapsedStart?: number;
   /** Length of the dance slot in real seconds (default 1:45). */
   slotSeconds?: number;
+  /** Seconds of gentle fade-in at the start (a Paso Doble highlight that starts mid-recording). */
+  fadeInSeconds?: number;
   /** The recording ends before the slot does (Paso Doble): render it once, to its end, with no restart and no fade. */
   naturalEnd?: boolean;
   /** Ordinary listening: the whole recording at the chosen tempo, no fade, no 1:45 limit. */
@@ -97,7 +99,7 @@ type StretchNode = AudioWorkletNode & {
 /** Encodes PCM at the ORIGINAL sample rate, with an actual sample-level fade.
  * A shared peak scale prevents clipping without changing stereo balance.
  */
-export function encodeFinalWav(channels: Float32Array[], sampleRate: number, fadeSeconds = FINAL_FADE_SECONDS): Blob {
+export function encodeFinalWav(channels: Float32Array[], sampleRate: number, fadeSeconds = FINAL_FADE_SECONDS, fadeInSeconds = 0): Blob {
   const frames = channels[0]?.length ?? 0;
   if (!frames || channels.length > 2 || channels.some(c => c.length !== frames)) throw new Error('Invalid rendered audio');
   let peak = 1;
@@ -114,9 +116,11 @@ export function encodeFinalWav(channels: Float32Array[], sampleRate: number, fad
   view.setUint32(28, sampleRate * channels.length * 2, true); view.setUint16(32, channels.length * 2, true);
   view.setUint16(34, 16, true); text(36, 'data'); view.setUint32(40, bytes.byteLength - 44, true);
   const fadeFrames = Math.max(1, Math.round(fadeSeconds * sampleRate));
+  const fadeInFrames = Math.round(Math.max(0, fadeInSeconds) * sampleRate);
   let offset = 44;
   for (let frame = 0; frame < frames; frame++) {
-    const envelope = fadeSeconds > 0 ? Math.min(1, (frames - 1 - frame) / fadeFrames) : 1;
+    const outEnv = fadeSeconds > 0 ? Math.min(1, (frames - 1 - frame) / fadeFrames) : 1;
+    const envelope = fadeInFrames > 0 ? Math.min(outEnv, frame / fadeInFrames) : outEnv;
     for (const channel of channels) {
       const value = Math.max(-1, Math.min(1, channel[frame] / peak * envelope));
       view.setInt16(offset, Math.round(value * (value < 0 ? 32768 : 32767)), true);
@@ -194,7 +198,7 @@ async function renderOnce(request: FinalRenderRequest): Promise<RenderedFinalAud
     }
   }
   checkAbort(request.signal);
-  return { blob: encodeFinalWav(channels, SAMPLE_RATE, request.full || natural ? 0 : FINAL_FADE_SECONDS), percent: rate * 100, sourceStart,
+  return { blob: encodeFinalWav(channels, SAMPLE_RATE, request.full || natural ? 0 : FINAL_FADE_SECONDS, request.full ? 0 : (request.fadeInSeconds ?? 0)), percent: rate * 100, sourceStart,
     sourceDuration: input.duration, elapsedStart, duration: frames / SAMPLE_RATE, naturalEnd: natural };
 }
 

@@ -34,10 +34,8 @@ export default function PasoHighlightsPage() {
   const mark = (which: 1 | 2 | 3, sec: number | undefined) => setMarks(m => ({ ...m, [`h${which}`]: sec }));
 
   const problem = (): string | null => {
-    const { h1, h2, h3 } = marks;
-    if (h2 && h1 && h2 <= h1) return 'The 2nd highlight must come after the 1st.';
+    const { h2, h3 } = marks;
     if (h3 && h2 && h3 <= h2) return 'The 3rd highlight must come after the 2nd.';
-    if (h3 && !h2 && h1 && h3 <= h1) return 'The 3rd highlight must come after the 1st.';
     return null;
   };
   const save = async () => {
@@ -46,7 +44,7 @@ export default function PasoHighlightsPage() {
     if (bad) { say('error', bad); return; }
     setSaving(true);
     try {
-      await updateTrack(selected.id, { tags: withHighlightTags(selected.tags || [], marks.h2, marks.h3, marks.h1) });
+      await updateTrack(selected.id, { tags: withHighlightTags(selected.tags || [], marks.h2, marks.h3) });
       say('ok', `Saved highlights for “${selected.title}”`);
     } catch (e) {
       say('error', (e as Error)?.message || 'Could not save');
@@ -56,7 +54,7 @@ export default function PasoHighlightsPage() {
   return (
     <div className="paso-page">
       <AdminPageHeader icon={<Trophy size={22} />} title="Paso Doble Highlights"
-        subtitle="Play the track and mark where the 1st, 2nd and 3rd highlight begin. Final Mode lets dancers start from any of them." />
+        subtitle="The 1st highlight is always the start of the track. Play the track and mark where the 2nd and 3rd begin. Final Mode lets dancers start from any of them." />
       {feedback && (
         <div className={`p-feedback ${feedback.kind}`} role={feedback.kind === 'error' ? 'alert' : 'status'}>
           {feedback.kind === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}<span>{feedback.text}</span>
@@ -69,10 +67,10 @@ export default function PasoHighlightsPage() {
             <div><strong>{selected.title}</strong><span>{selected.artist}</span></div>
             <button type="button" className="p-close" onClick={() => setSelectedId(null)}>Close</button>
           </div>
-          <HighlightMarker key={selected.id} file={null} audioUrl={selected.audioUrl} withFirst
-            h1={marks.h1} h2={marks.h2} h3={marks.h3} onMark={mark} />
+          <HighlightMarker key={selected.id} file={null} audioUrl={selected.audioUrl}
+            h2={marks.h2} h3={marks.h3} onMark={mark} />
           <div className="p-times">
-            <span style={{ color: '#3b82f6' }}>1st: {formatTimeInput(marks.h1) || 'start'}</span>
+            <span style={{ color: '#3b82f6' }}>1st: start (automatic)</span>
             <span style={{ color: '#f59e0b' }}>2nd: {formatTimeInput(marks.h2) || '—'}</span>
             <span style={{ color: '#22c55e' }}>3rd: {formatTimeInput(marks.h3) || '—'}</span>
             <button type="button" className="p-save" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save highlights'}</button>
@@ -105,7 +103,9 @@ export default function PasoHighlightsPage() {
       </div>
 
       <style jsx>{`
-        .paso-page { padding: 8px 4px 80px; max-width: 1100px; }
+        .paso-page { padding: 8px 4px 80px; max-width: 1100px; width: 100%; box-sizing: border-box; min-width: 0; }
+        .p-editor, .p-list, .p-tools { box-sizing: border-box; max-width: 100%; }
+        .p-row { min-width: 0; box-sizing: border-box; width: 100%; }
         .p-feedback { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; font-weight: 600; }
         .p-feedback.ok { background: rgba(34,197,94,.14); color: #4ade80; }
         .p-feedback.error { background: rgba(239,68,68,.14); color: #f87171; }

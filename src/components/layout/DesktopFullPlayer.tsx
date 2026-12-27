@@ -444,7 +444,7 @@ export default function DesktopFullPlayer({ onClose }: DesktopFullPlayerProps) {
                   title="Final Mode (1:45 Timer)"
                   aria-label="Final Mode"
                 >
-                  <Trophy size={20} />
+                  {needsHighlightChoice(currentTrack) ? <span style={{ fontWeight: 900, fontSize: 17 }}>H</span> : <Trophy size={20} />}
                 </button>
                 {pasoPickerOpen && <div style={{ position: 'absolute', bottom: '120%', left: '50%', transform: 'translateX(-50%)' }}><PasoFinalPicker onClose={() => setPasoPickerOpen(false)} /></div>}
               </span>

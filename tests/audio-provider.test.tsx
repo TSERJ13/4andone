@@ -22,7 +22,7 @@ vi.mock('@/utils/finalsLiveEngine', async (original) => {
     ctx: any; running = false; duration = 180; constructor(ctx: any) { this.ctx = ctx; liveState.engines++; }
     get sourceDuration() { return this.duration; } get isRunning() { return this.running; } get ready() { return true; }
     async decodeAndLoad(_u: string, key: string) { liveState.calls.push('load ' + key); }
-    async start(o: any) { this.running = true; liveState.calls.push(`start ${o.percent} @${o.sourceStart} slot ${Math.round(o.slotSeconds)}`); return 0; }
+    async start(o: any) { this.running = true; liveState.calls.push(`start ${o.percent} @${o.sourceStart} slot ${Math.round(o.slotSeconds)} loop=${o.loop} fade=${o.fadeIn}`); return 0; }
     setRate(p: number) { if (this.running) liveState.calls.push('rate ' + p); return Promise.resolve(); }
     async pause() { if (this.running) { this.running = false; liveState.calls.push('pause'); } }
     async resume(slot: number) { if (!this.running) { this.running = true; liveState.calls.push('resume ' + Math.round(slot)); } }
@@ -357,6 +357,21 @@ describe('live Finals engine (?finalsLive=1)', () => {
     expect(api.isPauseCountdown).toBe(false); expect(api.title).toBe('after');
     expect(liveState.calls.filter(c => c.startsWith('start')).length).toBe(startsBefore + 1);
   });
+  it('Paso Doble H2 through the engine: starts 2 s early with a soft fade-in, plays once to the end of the recording (no loop)', async () => {
+    await enableLive();
+    const song = { ...track('lp', 'Paso Doble'), duration: 99, tags: ['paso-h2:48'] };
+    await act(async () => { api.loadTrack(song, false); }); await flush();
+    await act(async () => { api.startFinalAt(46); }); await flush(); await tick(.5);
+    const start = liveState.calls.filter(c => c.startsWith('start')).pop()!;
+    expect(start).toContain('slot Infinity'); expect(start).toContain('loop=false'); // the recording itself ends it (nothing to loop or cut) expect(start).toMatch(/fade=2\.5/);
+    expect(start).toMatch(/@4[5-7]/);
+  });
+  it('a normal 1:45 dance through the engine still loops and has no fade-in', async () => {
+    await enableLive();
+    await act(async () => { api.setSessionTracks([track('n1'), track('n2')] as any); api.loadTrack(track('n1'), false, true); }); await flush();
+    const start = liveState.calls.filter(c => c.startsWith('start')).pop()!;
+    expect(start).toContain('slot 105'); expect(start).toContain('loop=true'); expect(start).toContain('fade=0');
+  });
 });
 describe('live engine in ordinary listening (?finalsLive=1)', () => {
   it('plays through the engine, changes speed and follows seeks without reloading the element', async () => {
@@ -673,5 +688,35 @@ describe('rendered Finals safety switches', () => {
     await act(async () => { api.loadTrack(track('stuck-explicit'), false, true); }); await flush();
     await tick(26); await flush();
     expect(api.error).toBe('Audio preparation timed out'); expect(api.isPlaying).toBe(false);
+  });
+});
+
+describe('Paso Doble highlights in Final Mode', () => {
+  const paso = (id: string, duration: number, tags: string[] = []) => ({ ...track(id, 'Paso Doble'), duration, tags });
+  it('H2 on a short recording: starts 2 s before the mark, shows the real remaining time and ends with the recording (no 1:45, no restart)', async () => {
+    const song = paso('p', 99, ['paso-h2:48']);
+    await act(async () => { api.loadTrack(song, false); }); await flush();
+    await act(async () => { api.startFinalAt(46); }); await flush(); await tick(.5);
+    expect(api.isFinalMode).toBe(true);
+    expect(active().currentTime).toBeGreaterThan(45);
+    expect(api.sessionDuration).toBeGreaterThan(51); expect(api.sessionDuration).toBeLessThan(54); // 99 - 46 = 53 s, not 105
+    await tick(55);
+    expect(api.isPlaying).toBe(false); // finished with the recording
+  });
+  it('H1 on a short recording also ends with the recording', async () => {
+    const song = paso('p2', 80, ['paso-h2:40']);
+    await act(async () => { api.loadTrack(song, false); }); await flush();
+    await act(async () => { api.startFinalAt(0); }); await flush(); await tick(.5);
+    expect(api.sessionDuration).toBeGreaterThan(79); expect(api.sessionDuration).toBeLessThan(81);
+    await tick(82);
+    expect(api.isPlaying).toBe(false);
+  });
+  it('picking another track while a single Final is on keeps Final Mode on', async () => {
+    await act(async () => { api.loadTrack(track('a'), false); }); await flush();
+    await act(async () => { api.toggleFinalMode(); }); await flush();
+    expect(api.isFinalMode).toBe(true);
+    await act(async () => { api.loadTrack(track('b'), false); }); await flush(); await tick(.5);
+    expect(api.isFinalMode).toBe(true);
+    expect(api.title).toBe('b');
   });
 });

@@ -39,10 +39,10 @@ export function pasoHighlights(track?: PasoTrack | null): { h1?: number; h2?: nu
 /** Highlights that can be started from: always 1 (the beginning), plus the marked ones that fit inside the recording. */
 export function highlightOptions(track?: PasoTrack | null): { n: HighlightChoice; start: number }[] {
   if (!isPasoDoble(track)) return [];
-  const { h1, h2, h3 } = pasoHighlights(track);
+  const { h2, h3 } = pasoHighlights(track);
   const duration = Number(track?.duration) || 0;
   const fits = (start?: number): start is number => start !== undefined && (duration <= 0 || duration - start >= MIN_REMAINING_SECONDS);
-  const list: { n: HighlightChoice; start: number }[] = [{ n: 1, start: h1 ?? 0 }];
+  const list: { n: HighlightChoice; start: number }[] = [{ n: 1, start: 0 }]; // the 1st highlight is always the start of the recording
   if (fits(h2)) list.push({ n: 2, start: h2 });
   if (fits(h3)) list.push({ n: 3, start: h3 });
   return list;

@@ -3,10 +3,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { useAudio } from './AudioProvider';
-import { highlightOptions, hasMarkedHighlights, withLead } from '@/utils/pasoHighlights';
+import { highlightOptions, isPasoDoble, withLead } from '@/utils/pasoHighlights';
 
 /** True when Final Mode on this track should ask which highlight to dance (a Paso Doble with marked highlights). */
-export const needsHighlightChoice = (track: any): boolean => hasMarkedHighlights(track);
+export const needsHighlightChoice = (track: any): boolean => isPasoDoble(track);
 
 /**
  * "Which part?" chooser for Paso Doble. Highlight 1 is the start of the recording; 2 and 3 are the times marked in the admin.
@@ -19,7 +19,7 @@ export default function PasoFinalPicker({ onClose, inline = false }: { onClose: 
   return (
     <div className="paso-picker" style={inline ? { position: 'static' } : undefined} role="dialog" aria-label="Choose the Paso Doble highlight" onClick={e => e.stopPropagation()}>
       <div className="paso-picker-head">
-        <strong>Final · choose the part</strong>
+        <strong>Final · choose the highlight</strong>
         <button type="button" onClick={onClose} aria-label="Close"><X size={16} /></button>
       </div>
       <div className="paso-picker-list">
@@ -30,7 +30,7 @@ export default function PasoFinalPicker({ onClose, inline = false }: { onClose: 
             onClick={() => { onClose(); startFinalAt(withLead(option.start)); }}
           >
             <span className="paso-picker-n">{option.n}</span>
-            <span>Highlight {option.n}</span>
+            <span>H{option.n}</span>
             <span className="paso-picker-t">{option.start === 0 ? 'from the start' : `from ${label(option.start)}`}</span>
           </button>
         ))}

@@ -738,8 +738,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } else {
         // Single track Final Mode logic
         // Single-track Final Mode uses the same 1:45 slot as programs.
-        const t = playingTrackRef.current;
-        setSessionDuration(finalLimitFor({ duration: duration || t?.duration }, false));
+        // The length of THIS dance: 1:45, or less for a Paso Doble recording that ends sooner.
+        setSessionDuration(danceSlotRef.current > 0 ? danceSlotRef.current : FINAL_DANCE_SECONDS);
       }
     } else {
       const safeDur = Number.isFinite(duration) && duration >= 0 ? duration : 0;
@@ -3224,7 +3224,10 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const queue = opts?.queue && opts.queue.length > 1 ? (opts.queue as Track[]) : null;
       playContextRef.current = queue;
       setPlayContext(queue);
-      loadTrackRef.current(track, isRetry, forceFinalMode);
+      // A single-track Final stays on while the listener picks other music (it used to end Final Mode).
+      const keepFinal = forceFinalMode === undefined && isFinalModeRef.current && !isFitnessRef.current
+        && !activeModeRef.current && sessionTracksRef.current.length === 0;
+      loadTrackRef.current(track, isRetry, keepFinal ? true : forceFinalMode);
     },
     []
   );

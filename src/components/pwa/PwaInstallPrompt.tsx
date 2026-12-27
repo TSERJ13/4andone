@@ -72,8 +72,7 @@ export default function PwaInstallPrompt() {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       deferredPromptRef.current = e as InstallPromptEvent;
-      if (isStandalone || dismissedRecently()) return;
-      timers.push(setTimeout(() => setIsVisible(true), 5000));
+      // No automatic pop-up: the install steps live on the Download App page.
     };
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
@@ -83,10 +82,6 @@ export default function PwaInstallPrompt() {
     };
     window.addEventListener('appinstalled', handleInstalled);
 
-    // iOS has no install prompt: offer the steps once in a while
-    if (isIosDevice && !isStandalone && !dismissedRecently()) {
-      timers.push(setTimeout(() => setIsVisible(true), 8000));
-    }
 
     return () => {
       timers.forEach(clearTimeout);

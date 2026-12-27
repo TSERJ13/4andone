@@ -69,7 +69,7 @@ export default function DownloadPage() {
         </>
       )}
 
-      <style jsx>{`
+      <style>{`
         .dl-page { max-width: 440px; margin: 0 auto; padding: 28px 18px 140px; text-align: center; color: #fff; }
         .dl-logo { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
         h1 { font-size: 24px; font-weight: 800; margin: 16px 0 4px; letter-spacing: -.01em; }
@@ -80,11 +80,11 @@ export default function DownloadPage() {
         .dl-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border-radius: 14px; background: #ef4444; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
         .dl-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 13.5px; opacity: .8; }
         .dl-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
-        .dl-list :global(svg) { flex: none; margin-top: 2px; color: #22c55e; }
+        .dl-list svg { flex: none; margin-top: 2px; color: #22c55e; }
         .dl-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 14.5px; }
         .dl-steps li { display: flex; align-items: center; gap: 10px; }
         .dl-steps span { width: 24px; height: 24px; border-radius: 50%; background: #ef4444; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none; }
-        .dl-steps :global(svg) { opacity: .7; }
+        .dl-steps svg { opacity: .7; }
         .dl-other { background: none; border: 0; color: rgba(255,255,255,.6); font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 8px; margin-bottom: 8px; }
       `}</style>
     </div>

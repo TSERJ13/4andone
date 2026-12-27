@@ -23,6 +23,22 @@ const CATEGORIES = [
   { id: 'finals', name: 'Finals' },
 ];
 
+/** One colour per dance family, so the category cards read as a set. */
+const styleAccent = (title: string): string => {
+  const t = (title || '').toLowerCase();
+  if (t.includes('samba')) return '#f59e0b';
+  if (t.includes('cha')) return '#ec4899';
+  if (t.includes('rumba')) return '#ef4444';
+  if (t.includes('paso')) return '#dc2626';
+  if (t.includes('jive')) return '#a855f7';
+  if (t.includes('viennese')) return '#6366f1';
+  if (t.includes('waltz')) return '#0ea5e9';
+  if (t.includes('fox')) return '#14b8a6';
+  if (t.includes('quick')) return '#22c55e';
+  if (t.includes('tango')) return '#be123c';
+  return '#64748b';
+};
+
 export default function YtHomePageContent() {
   const { tracks, albums, albumsReady, styles, isLoading: studioLoading } = useStudio();
   const { loadTrack } = useAudioControls();
@@ -51,15 +67,17 @@ export default function YtHomePageContent() {
       return matchesSearch && matchesCategory;
     });
 
-    if (recentlyPlayedIds.length === 0) return filtered;
-
+    // Songs you played come first (most recent play first); after them the newest uploads.
+    const playedRank = new Map<string, number>();
+    recentlyPlayedIds.forEach((id, i) => { if (!playedRank.has(id)) playedRank.set(id, i); });
+    const added = (t: any) => Date.parse(t.createdAt || t.date || '') || 0;
     return [...filtered].sort((a, b) => {
-      const indexA = recentlyPlayedIds.indexOf(a.id);
-      const indexB = recentlyPlayedIds.indexOf(b.id);
-      if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-      if (indexA !== -1) return -1;
-      if (indexB !== -1) return 1;
-      return 0;
+      const ra = playedRank.get(a.id);
+      const rb = playedRank.get(b.id);
+      if (ra !== undefined && rb !== undefined) return ra - rb;
+      if (ra !== undefined) return -1;
+      if (rb !== undefined) return 1;
+      return added(b) - added(a);
     });
   }, [tracks, searchQuery, activeCategory, recentlyPlayedIds]);
 
@@ -100,6 +118,7 @@ export default function YtHomePageContent() {
     title: st.title,
     subtitle: `Playlist • 4ANDONE`,
     imageUrl: getStyleCover(st),
+    accent: styleAccent(st.title),
     href: `/style/${(st as any).slug || st.title.toLowerCase().replace(/[\s\-_]+/g, '-')}`,
   }));
 

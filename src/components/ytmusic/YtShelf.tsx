@@ -3,6 +3,7 @@
 import { smallImage } from '@/utils/trackCover';
 import React, { useRef } from 'react';
 import Link from 'next/link';
+import FadeImg from './FadeImg';
 import { Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface YtShelfItem {
@@ -16,6 +17,8 @@ export interface YtShelfItem {
   isPlaying?: boolean;
   isComingSoon?: boolean;
   comingSoonText?: string;
+  /** Dance categories: the colour of the card. */
+  accent?: string;
 }
 
 interface YtShelfProps {
@@ -77,14 +80,9 @@ export default function YtShelf({
                 className={`yt-shelf-card ${aspectRatio === 'wide' ? 'wide' : 'square'} ${isSoon ? 'is-coming-soon' : ''}`}
                 onClick={isSoon ? undefined : item.onPlay}
               >
-                <div className="yt-shelf-img-box">
-                  <img
-                    src={smallImage(item.imageUrl)}
-                    alt={item.title}
-                    className="yt-shelf-img"
-                    loading={index < 3 ? 'eager' : 'lazy'}
-                    decoding="async"
-                  />
+                <div className="yt-shelf-img-box" style={item.accent ? ({ ['--accent' as any]: item.accent }) : undefined}>
+                  <FadeImg src={smallImage(item.imageUrl)} alt={item.title} className="yt-shelf-img" eager={index < 6} />
+                  {item.accent && <span className="yt-shelf-style-name">{item.title}</span>}
                   {isSoon ? (
                     <div className="yt-shelf-soon-overlay">
                       <span className="yt-shelf-soon-badge">{item.comingSoonText?.trim() || 'SOON'}</span>
@@ -103,7 +101,7 @@ export default function YtShelf({
                 </div>
 
                 <div className="yt-shelf-meta">
-                  <h3 className="yt-shelf-card-title">{item.title}</h3>
+                  {!item.accent && <h3 className="yt-shelf-card-title">{item.title}</h3>}
                   {item.subtitle && <p className="yt-shelf-card-sub">{item.subtitle}</p>}
                 </div>
               </div>

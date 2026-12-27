@@ -328,6 +328,9 @@ export default function YtHeader({ onToggleSidebar, onSearch, searchQuery = '' }
 
       {/* Right: User Profile Badge */}
       <div className="yt-header-right">
+        <Link href="/search" className="yt-icon-btn yt-header-search-btn" aria-label="Search">
+          <Search size={22} />
+        </Link>
         <div className="yt-user-area">
           <UserBadge />
         </div>

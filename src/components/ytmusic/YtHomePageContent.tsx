@@ -30,7 +30,7 @@ export default function YtHomePageContent() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   // This device + the signed-in account's plays from the database
-  const { ids: recentlyPlayedIds, ready: recentReady } = useRecentlyPlayedState();
+  const { ids: recentlyPlayedIds, ready: recentReady } = useRecentlyPlayedState(500); // deep enough that every dance has its own recent plays
 
   // Filter tracks by category or search query and sort recently played first
   const filteredTracks = useMemo(() => {

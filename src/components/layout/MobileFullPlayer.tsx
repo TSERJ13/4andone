@@ -90,6 +90,7 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
     title,
     artist,
     currentTrack,
+    highlightSegment,
     isShuffle,
     toggleShuffle,
     isRepeat,
@@ -381,10 +382,10 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
                 toggleFinalMode();
               }
             }}
-            title={isFinalMode ? 'Stop Final Mode' : needsHighlightChoice(currentTrack) ? 'Choose highlight (Final Mode)' : 'Final Mode (1:45 Timer)'}
+            title={isFinalMode ? 'Stop Final Mode' : needsHighlightChoice(currentTrack) ? 'Highlights' : 'Final Mode (1:45 Timer)'}
             aria-label={isFinalMode ? 'Stop Final Mode' : 'Final Mode'}
           >
-            {isFinalMode ? <X size={20} color="#ef4444" strokeWidth={2.75} /> : needsHighlightChoice(currentTrack) ? <span style={{ fontWeight: 900, fontSize: 18, lineHeight: '20px' }}>H</span> : <Trophy size={20} color="currentColor" />}
+            {isFinalMode ? <X size={20} color="#ef4444" strokeWidth={2.75} /> : needsHighlightChoice(currentTrack) ? <span style={{ fontWeight: 900, fontSize: 18, lineHeight: '20px', color: highlightSegment ? '#ef4444' : undefined }}>H{highlightSegment ? highlightSegment.n : ''}</span> : <Trophy size={20} color="currentColor" />}
           </button>
 
           <button

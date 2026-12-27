@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  highlightOptions, highlightStartFor, pasoDanceSlot, pasoHighlights, parseTimeInput, formatTimeInput, withHighlightTags, hasMarkedHighlights,
+  highlightSegments, highlightOptions, highlightStartFor, pasoDanceSlot, pasoHighlights, parseTimeInput, formatTimeInput, withHighlightTags, hasMarkedHighlights,
 } from '../src/utils/pasoHighlights';
 
 const paso = (extra: Record<string, unknown> = {}) => ({ style: 'Paso Doble', duration: 150, tags: ['paso-wdsf', 'paso-h2:72', 'paso-h3:118'], ...extra });
@@ -67,5 +67,12 @@ describe('paso doble highlights', () => {
     expect(withHighlightTags(['x'], 72, undefined, 5)).toEqual(['x', 'paso-h1:5', 'paso-h2:72']);
     expect(highlightStartFor(paso({ tags: ['paso-h1:10'] }), '1')).toBe(0); // the 1st highlight is always the start
     expect(withHighlightTags(['paso-h2:10', 'x'], undefined, undefined)).toEqual(['x']);
+  });
+
+  it('splits the recording into the highlight parts: each part ends where the next begins', () => {
+    expect(highlightSegments(paso())).toEqual([{ n: 1, start: 0, end: 72 }, { n: 2, start: 72, end: 118 }, { n: 3, start: 118, end: 150 }]);
+    expect(highlightSegments(paso({ tags: ['paso-h2:50'], duration: 99 }))).toEqual([{ n: 1, start: 0, end: 50 }, { n: 2, start: 50, end: 99 }]);
+    expect(highlightSegments(paso({ tags: [] }))).toEqual([{ n: 1, start: 0, end: 150 }]);
+    expect(highlightSegments({ style: 'Samba', duration: 100 })).toEqual([]);
   });
 });

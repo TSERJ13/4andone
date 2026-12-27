@@ -711,6 +711,23 @@ describe('Paso Doble highlights in Final Mode', () => {
     await tick(82);
     expect(api.isPlaying).toBe(false);
   });
+  it('H2 is a plain highlight part (not Final): own clock, loops with Repeat, no 1:45 limit or fade', async () => {
+    const song = { ...track('hp', 'Paso Doble'), duration: 99, tags: ['paso-h2:50'] };
+    await act(async () => { api.loadTrack(song, false); }); await flush();
+    await act(async () => { api.toggleRepeat(); }); await flush();
+    await act(async () => { api.playHighlight({ n: 2, start: 50, end: 99 }); }); await flush(); await tick(.5);
+    expect(api.isFinalMode).toBe(false);
+    expect(api.highlightSegment?.n).toBe(2);
+    expect(api.duration).toBe(49);
+    expect(active().currentTime).toBeGreaterThan(49.9);
+    expect(api.currentTime).toBeLessThan(2);
+    await tick(55); // past the end of the part: it came back to its start
+    expect(api.isPlaying).toBe(true);
+    expect(active().currentTime).toBeGreaterThanOrEqual(50); expect(active().currentTime).toBeLessThan(99);
+    expect(api.currentTime).toBeLessThan(49.5);
+    await act(async () => { api.playHighlight(null); }); await flush();
+    expect(api.highlightSegment).toBe(null);
+  });
   it('picking another track while a single Final is on keeps Final Mode on', async () => {
     await act(async () => { api.loadTrack(track('a'), false); }); await flush();
     await act(async () => { api.toggleFinalMode(); }); await flush();

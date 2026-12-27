@@ -167,7 +167,7 @@ export class FinalsLiveEngine {
     if (at > now && !this.running) gain.setValueAtTime(0, now);
     if (slotSeconds === Infinity) { // ordinary listening: no fade-out, only a 20 ms fade-in so a start/seek never clicks
       gain.setValueAtTime(0, at);
-      gain.linearRampToValueAtTime(1, at + 0.02);
+      gain.linearRampToValueAtTime(1, at + Math.max(0.02, fadeIn)); // a Paso Doble highlight rises gently
       return;
     }
     if (!(slotSeconds > 0)) { gain.setValueAtTime(0, at); return; }

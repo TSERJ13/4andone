@@ -367,6 +367,7 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
           </button>
 
           {/* Final Mode Pill Button (1:45 Timer + Red Highlight) */}
+          <div style={{ position: 'relative', display: 'inline-flex' }}>
           <button
             type="button"
             className={`yt-action-pill ${isFinalMode ? 'active-final' : ''}`}
@@ -386,6 +387,8 @@ export default function MobileFullPlayer({ isOpen, onClose }: MobileFullPlayerPr
           >
             {isFinalMode ? <X size={20} color="#ef4444" strokeWidth={2.75} /> : <Trophy size={20} color="currentColor" />}
           </button>
+          {pasoPickerOpen && <div style={{ position: 'absolute', bottom: '120%', right: 0 }}><PasoFinalPicker onClose={() => setPasoPickerOpen(false)} /></div>}
+          </div>
 
           <button
             type="button"

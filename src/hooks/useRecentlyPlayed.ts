@@ -34,7 +34,7 @@ const readCache = (uid?: number | string | null): CloudPlay[] | null => {
   } catch { return null; }
 };
 const writeCache = (uid: number | string, list: CloudPlay[]) => {
-  try { localStorage.setItem(cacheKey(uid), JSON.stringify(list.slice(0, 100))); } catch { /* full / blocked */ }
+  try { localStorage.setItem(cacheKey(uid), JSON.stringify(list.slice(0, 500))); } catch { /* full / blocked */ }
 };
 /** How long a first-time device waits for the account list before showing what it has. */
 const FIRST_LOAD_WAIT_MS = 2500;

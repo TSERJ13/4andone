@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">4and.one</string>
+    <string name="title_activity_main">4and.one</string>
+    <string name="package_name">one.and4.music</string>
+    <string name="custom_url_scheme">one.and4.music</string>
+</resources>

@@ -34,7 +34,7 @@ export default function DownloadPage() {
       <a href="/downloads/4andone.apk" download className="dl-btn">
         <Download size={19} /> Download
       </a>
-      <p className="dl-meta">Version 1.8 · 5 MB</p>
+      <p className="dl-meta">Version 1.9 · 5 MB</p>
 
       <p className="dl-hint">
         Open the downloaded file and tap Install. If Play Protect asks, choose <b>Install anyway</b>.

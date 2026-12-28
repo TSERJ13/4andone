@@ -195,6 +195,14 @@ export default function AnalyticsTracker() {
           country_name: countryName,
           duration_seconds: 0,
           referrer: document.referrer || null,
+          platform: (() => {
+            try {
+              const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+              if (!cap?.isNativePlatform?.()) return 'web';
+              const pf = cap.getPlatform?.();
+              return pf === 'android' ? 'android-app' : pf === 'ios' ? 'ios-app' : 'web';
+            } catch { return 'web'; }
+          })(),
         };
 
         const response = await fetch('/api/visits', {

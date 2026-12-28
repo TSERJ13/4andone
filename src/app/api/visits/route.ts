@@ -19,9 +19,15 @@ export async function POST(request: NextRequest) {
   const id = crypto.randomUUID();
   const issued = Math.floor(Date.now() / 1000);
   const payload = `${id}.${issued}`;
-  const { error } = await db.from('page_visits').insert({ id, session_id: text(body.session_id, 200),
+  const platform = body.platform === 'android-app' || body.platform === 'ios-app' ? body.platform : 'web';
+  const row = { id, session_id: text(body.session_id, 200),
     user_ref: text(body.user_ref, 200), country_code: text(body.country_code, 8),
-    country_name: text(body.country_name, 100), referrer: text(body.referrer, 2000), duration_seconds: 0 });
+    country_name: text(body.country_name, 100), referrer: text(body.referrer, 2000), duration_seconds: 0 };
+  let { error } = await db.from('page_visits').insert({ ...row, platform });
+  // The platform column is added by migrations/app_stats.sql; until it exists, record the visit without it.
+  if (error && (error.code === '42703' || /platform/i.test(error.message || ''))) {
+    ({ error } = await db.from('page_visits').insert(row));
+  }
   if (error) return NextResponse.json({ error: 'Visit could not be recorded' }, { status: 502 });
   return NextResponse.json({ token: `${payload}.${sign(payload)}` }, { headers: { 'cache-control': 'no-store' } });
 }

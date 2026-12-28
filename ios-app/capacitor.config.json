@@ -2,9 +2,23 @@
   "appId": "one.and4.music",
   "appName": "4and.one",
   "webDir": "www",
-  "server": { "url": "https://www.4and.one", "cleartext": false },
+  "server": {
+    "url": "https://www.4and.one",
+    "cleartext": false,
+    "allowNavigation": [
+      "oauth.telegram.org",
+      "telegram.org",
+      "*.telegram.org"
+    ]
+  },
   "backgroundColor": "#000000",
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 1800, "launchAutoHide": true, "launchFadeOutDuration": 400, "backgroundColor": "#000000", "showSpinner": false }
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 400,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    }
   }
 }

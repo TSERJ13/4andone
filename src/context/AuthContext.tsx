@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useLayoutEffect } from 'react';
 import { saveSessionToken, sessionFetch } from '@/utils/userSession';
+import { isIosApp } from '@/utils/nativePlatform';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -41,6 +42,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<TelegramUser | null>(null);
   const [isPremium, setIsPremium] = useState(false);
+  // iPhone app: every Premium feature is open to everyone (payments are not offered there)
+  const [iosApp, setIosApp] = useState(false);
+  useEffect(() => { setIosApp(isIosApp()); }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
@@ -270,7 +274,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider value={{
       user,
       isAuthenticated: !!user,
-      isPremium,
+      isPremium: isPremium || iosApp,
       login,
       logout,
       isLoading,

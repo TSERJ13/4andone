@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth, TelegramUser } from '@/context/AuthContext';
 import { Send } from 'lucide-react';
+import { isIosApp } from '@/utils/nativePlatform';
 
 export const TelegramLogin: React.FC = () => {
   const { login } = useAuth();
@@ -24,7 +25,10 @@ export const TelegramLogin: React.FC = () => {
       script.setAttribute('data-telegram-login', botName);
       script.setAttribute('data-size', 'large');
       script.setAttribute('data-radius', '20');
-      script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+      // Inside the phone app a pop-up window cannot work: use Telegram's
+      // redirect mode there (the result comes back to /auth/telegram).
+      if (isIosApp()) script.setAttribute('data-auth-url', `${window.location.origin}/auth/telegram`);
+      else script.setAttribute('data-onauth', 'onTelegramAuth(user)');
       script.setAttribute('data-request-access', 'write');
       script.async = true;
 

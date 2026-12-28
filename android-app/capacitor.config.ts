@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     url: 'https://www.4and.one',
     cleartext: false,
   },
-  android: { allowMixedContent: false },
+  android: { allowMixedContent: false, adjustMarginsForEdgeToEdge: 'auto' },
   backgroundColor: '#000000',
   plugins: {
     SplashScreen: { launchShowDuration: 1800, launchAutoHide: true, launchFadeOutDuration: 400, backgroundColor: '#000000', showSpinner: false },

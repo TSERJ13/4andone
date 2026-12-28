@@ -29,9 +29,6 @@ const envChecks = (): Check[] => {
     c('Music files', 'NEXT_PUBLIC_R2_PUBLIC_URL', 'Public music address', false, 'Where listeners download the audio from. Optional: the site already has a built-in address and works without this.'),
     c('Email & reports', 'GMAIL_APP_PASSWORD', 'Email password', false, 'Contact-form emails and the daily report.'),
     c('Email & reports', 'CRON_SECRET', 'Scheduled-job secret', false, 'Protects the automatic daily report.'),
-    c('Ads', 'GOOGLE_ADSENSE_REFRESH_TOKEN', 'AdSense earnings access', false, 'Earnings figures in Earn & Statistics.'),
-    c('Ads', 'NEXT_PUBLIC_ADSENSE_LIST_SLOT', 'Ad unit: track list', false, 'Ads inside lists.'),
-    c('Ads', 'NEXT_PUBLIC_ADSENSE_BREAK_SLOT', 'Ad unit: full screen break', false, 'Ad break between songs.'),
   ];
 };
 

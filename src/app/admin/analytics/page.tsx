@@ -11,7 +11,6 @@ import { supabase as realtime } from '@/utils/supabase';
 import { adminDb as supabase } from '@/lib/admin-db';
 import { adminDb } from '@/lib/admin-db';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import AdStatsPanel from '@/components/admin/AdStatsPanel';
 
 type Period = 'day' | 'week' | 'month' | 'year';
 
@@ -226,7 +225,7 @@ export default function AdminAnalytics() {
   const [kofiClicks, setKofiClicks] = useState<KofiClickRecord[]>([]);
   const [kofiPeriod, setKofiPeriod] = useState<'today' | '7d' | '30d' | 'all'>('all');
   const [tgSort, setTgSort] = useState<UserSortKey>('visits');
-  const [section, setSection] = useState<'overview' | 'visitors' | 'audience' | 'music' | 'ads'>('overview');
+  const [section, setSection] = useState<'overview' | 'visitors' | 'audience' | 'music'>('overview');
   const [loading, setLoading] = useState(true);
   const [tracksLoading, setTracksLoading] = useState(false);
   const [isSendingReport, setIsSendingReport] = useState(false);
@@ -628,7 +627,6 @@ export default function AdminAnalytics() {
     { key: 'visitors', label: 'Visitors' },
     { key: 'audience', label: 'Audience' },
     { key: 'music', label: 'Music' },
-    { key: 'ads', label: 'Ads' },
   ];
 
   return (
@@ -656,7 +654,6 @@ export default function AdminAnalytics() {
         ))}
       </nav>
 
-      {section === 'ads' && <AdStatsPanel />}
 
       {section === 'overview' && (<>
       {/* Online Now Panel — collapsible */}

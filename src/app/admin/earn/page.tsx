@@ -3,24 +3,20 @@
 import React, { useState } from 'react';
 import { Coins, ExternalLink, Crown, Tag, BarChart3, Layers } from 'lucide-react';
 import Link from 'next/link';
-import AdSenseStatsCard from "@/components/admin/AdSenseStatsCard";
 import SubscriptionManager from "@/components/admin/SubscriptionManager";
 import PromoCodesManager from "@/components/admin/PromoCodesManager";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 export default function AdminEarnPage() {
-  const [activeTab, setActiveTab] = useState<'members' | 'promos' | 'adsense' | 'all'>('members');
+  const [activeTab, setActiveTab] = useState<'members' | 'promos' | 'all'>('members');
 
   return (
     <div className="earn-page animate-in">
-      <AdminPageHeader icon={<Coins size={22} />} title="Earn & Premium" subtitle="Premium members, promo codes and ad earnings">
+      <AdminPageHeader icon={<Coins size={22} />} title="Earn & Premium" subtitle="Premium members and promo codes">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <Link href="/admin/promos" className="ap-btn" style={{ borderColor: 'rgba(56, 189, 248, 0.4)', color: '#38bdf8' }}>
             <Tag size={14} /> <span>Promo Codes გვერდი</span>
           </Link>
-          <a href="https://www.google.com/adsense" target="_blank" rel="noopener noreferrer" className="ap-btn">
-            AdSense console <ExternalLink size={14} />
-          </a>
         </div>
       </AdminPageHeader>
 
@@ -46,15 +42,6 @@ export default function AdminEarnPage() {
 
         <button
           type="button"
-          className={`earn-tab ${activeTab === 'adsense' ? 'active' : ''}`}
-          onClick={() => setActiveTab('adsense')}
-        >
-          <BarChart3 size={15} />
-          <span>Google AdSense</span>
-        </button>
-
-        <button
-          type="button"
           className={`earn-tab ${activeTab === 'all' ? 'active' : ''}`}
           onClick={() => setActiveTab('all')}
         >
@@ -66,7 +53,6 @@ export default function AdminEarnPage() {
       <div className="earn-content">
         {(activeTab === 'members' || activeTab === 'all') && <SubscriptionManager />}
         {(activeTab === 'promos' || activeTab === 'all') && <PromoCodesManager />}
-        {(activeTab === 'adsense' || activeTab === 'all') && <AdSenseStatsCard />}
       </div>
 
       <style jsx>{`

@@ -70,11 +70,6 @@ interface AudioContextType {
   setSessionTracks: (tracks: Track[]) => void;
   fitnessTargetTime: number;
   setFitnessTargetTime: (sec: number) => void;
-  isAdModalOpen: boolean;
-  setIsAdModalOpen: (open: boolean) => void;
-  /** Ad break moved on to the Premium popup: pause music (resumes on close). */
-  pauseForBreak: () => void;
-  songsPlayedCount: number;
 }
 
 // PERFORMANCE: the fast-changing playback clock lives in its own context.
@@ -106,15 +101,6 @@ const finalStartFor = (track: any): number => {
 };
 const finalLimitFor = (track: { duration?: number; style?: string | null; tags?: string[] | null } | undefined, fitness: boolean): number =>
   fitness ? (track?.duration || 180) : pasoDanceSlot(track, finalStartFor(track), finalEstimateRate).slotSeconds;
-
-// Every 5 qualified tracks (15s+ of real listening) a free user gets an ad break.
-const AD_EVERY_TRACKS = 5;
-// The ad break (sponsored strip + Premium popup) is switched off for now —
-// the list ad under the playing track is the only ad. Set true to bring it back.
-const AD_BREAK_ENABLED = false;
-// A track counts toward the ad break after this many seconds of real playback.
-const QUALIFY_SECONDS = 15;
-const AD_COUNT_KEY = '4andone-ad-track-count';
 
 const SILENT_WAV = "data:audio/wav;base64,UklGRjIAAABXQVZFRm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
@@ -461,19 +447,10 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [trackCurrentTime, setTrackCurrentTime] = useState(0); // For round-specific progress
   const [duration, setDuration] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [songsPlayedCount, setSongsPlayedCount] = useState(0);
-  const [isAdModalOpen, setIsAdModalOpen] = useState(false);
-  const songsPlayedRef = useRef(0);
-  const currentTrackQualifiedRef = useRef(false);
   const isPremiumRef = useRef(isPremium);
   isPremiumRef.current = isPremium;
   const allAlbumsRef = useRef(allAlbums);
   useEffect(() => { allAlbumsRef.current = allAlbums; }, [allAlbums]);
-  // AD BREAK STATE
-  const adOpenRef = useRef(false);          // ad break currently on screen
-  const breakPausedRef = useRef(false);     // break reached its Premium popup → music paused
-  const pendingAdRef = useRef(false);       // break earned → shown when the user taps the next track
-  const resumeAfterAdRef = useRef(false);   // music was playing when the ad opened → resume on close
 
 
   const [title, setTitle] = useState("No Track Selected");
@@ -1166,95 +1143,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, []);
 
-  // ---------------------------------------------------------------------------
-  // AD BREAK (free users): every AD_EVERY_TRACKS qualified tracks the music is
-  // paused and the ad break is shown; after it closes the music resumes. The
-  // counter survives reloads. A Final Mode program is never interrupted — the
-  // break is held back until the program ends or the next normal track starts.
-  // ---------------------------------------------------------------------------
-  useEffect(() => {
-    try {
-      const saved = parseInt(localStorage.getItem(AD_COUNT_KEY) || '0', 10);
-      if (Number.isFinite(saved) && saved > 0) {
-        songsPlayedRef.current = Math.min(saved, AD_EVERY_TRACKS);
-        setSongsPlayedCount(songsPlayedRef.current);
-      }
-    } catch { /* storage unavailable */ }
-  }, []);
-
   const isInFinalSession = () => isFinalModeRef.current && sessionTracksRef.current.length > 0;
-
-  const openAdBreak = () => {
-    if (adOpenRef.current || isPremiumRef.current || !AD_BREAK_ENABLED) return;
-    pendingAdRef.current = false;
-    adOpenRef.current = true;
-    breakPausedRef.current = false;
-    resumeAfterAdRef.current = false;
-    // The sponsored strip does NOT stop the music (AdSense: an ad must never
-    // block the site or make people wait). Music pauses only for our own
-    // Premium popup that follows — see pauseForBreak().
-    setIsAdModalOpen(true);
-  };
-
-  const pauseForBreak = useCallback(() => {
-    if (!adOpenRef.current || breakPausedRef.current) return;
-    breakPausedRef.current = true;
-    const audio = nativePlayerRef.current;
-    resumeAfterAdRef.current = !!audio && !audio.paused;
-    if (audio && !audio.paused) audio.pause();
-  }, []);
-
-  const registerQualifiedTrack = () => {
-    if (!AD_BREAK_ENABLED || isPremiumRef.current) return;
-    songsPlayedRef.current += 1;
-    if (songsPlayedRef.current >= AD_EVERY_TRACKS) {
-      songsPlayedRef.current = 0;
-      // Not now: the break opens when the user taps the NEXT track — that
-      // track waits until the break is closed (see loadTrack).
-      pendingAdRef.current = true;
-    }
-    setSongsPlayedCount(songsPlayedRef.current);
-    try { localStorage.setItem(AD_COUNT_KEY, String(songsPlayedRef.current)); } catch { /* ignore */ }
-  };
-
-  const closeAdBreak = useCallback(() => {
-    adOpenRef.current = false;
-    breakPausedRef.current = false;
-    setIsAdModalOpen(false);
-    const audio = nativePlayerRef.current;
-    if (resumeAfterAdRef.current && audio && audio.src) {
-      resumeAfterAdRef.current = false;
-      playAudioRef.current();
-    }
-    resumeAfterAdRef.current = false;
-  }, []);
-
-  const setAdModalOpen = useCallback((open: boolean) => {
-    if (open) openAdBreak();
-    else closeAdBreak();
-  }, [closeAdBreak]);
-
-  // Clean up any pending ad break or counters when user has Premium
-  useEffect(() => {
-    if (isPremium) {
-      pendingAdRef.current = false;
-      songsPlayedRef.current = 0;
-      setSongsPlayedCount(0);
-      closeAdBreak();
-      try { localStorage.setItem(AD_COUNT_KEY, '0'); } catch { /* ignore */ }
-    }
-  }, [isPremium, closeAdBreak]);
-
-  // Clean up any pending pre-login ad counters when user logs in
-  useEffect(() => {
-    if (user?.id) {
-      pendingAdRef.current = false;
-      songsPlayedRef.current = 0;
-      setSongsPlayedCount(0);
-      closeAdBreak();
-      try { localStorage.setItem(AD_COUNT_KEY, '0'); } catch { /* ignore */ }
-    }
-  }, [user?.id, closeAdBreak]);
 
   const playAudioRef = useRef<() => Promise<void> | void>(() => {});
 
@@ -1367,18 +1256,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       if (!seamless && (isLiveListeningEnabled() || (isLiveFinalEnabled() && isFinalModeRef.current)) && !isFitnessRef.current) ensureLiveContext(); // inside the tap
 
-      // AD BREAK ON TAP: after 5 tracks the next track the user picks does
-      // not start yet — the sponsored strip shows (site stays visible), then
-      // the Premium popup, and the picked track starts when it is closed.
-      // Never inside a Final program (its dances advance on their own).
-      if (pendingAdRef.current && !isInFinalSession() && !isPremiumRef.current && !isRetry && !startAt && AD_BREAK_ENABLED) {
-        openAdBreak();
-        breakPausedRef.current = true;   // hold this track's autoplay
-        resumeAfterAdRef.current = true; // …and start it when the break closes
-      } else if (isPremiumRef.current || !AD_BREAK_ENABLED) {
-        pendingAdRef.current = false;
-      }
-
       // Opt-in rendered Finals: time-stretch samples ahead of playback, then
       // play the prepared file at 1x. Normal playback/authorization is unchanged.
       const renderThisFinal = isFinalModeRef.current && !isFitnessRef.current
@@ -1477,7 +1354,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         pauseTimeRef.current = 15;
         finalEndHandledRef.current = false; // Allow end-handling for the new track
         if (!seamless) { finalsClockRef.current.reset(startAt, playbackRateFor(bpmRef.current), initialElapsed); if (!opts?.liveHandoff) stopLive(); }
-        currentTrackQualifiedRef.current = false;
       };
 
       stopAndPrepare();
@@ -1491,7 +1367,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const engineTimer = setTimeout(stopEngine, 10000);
         engineHandoffStopRef.current = stopEngine;
       }
-      if (startAt >= QUALIFY_SECONDS) currentTrackQualifiedRef.current = true; // same play, already counted
 
       // The old prepared file is still playing during a seamless swap: free it only after the new one runs.
       let oldBlobUrl: string | null = null;
@@ -1980,14 +1855,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               return;
             }
 
-            // 0. 15-SECOND REAL PLAYBACK QUALIFICATION (FOR THE 5-TRACK AD BREAK)
-            // isPremiumRef (not the closure value) so a login/subscription made
-            // while a track is loaded is respected immediately.
-            if (!isPremiumRef.current && !currentTrackQualifiedRef.current && currentTimeVal >= QUALIFY_SECONDS) {
-              currentTrackQualifiedRef.current = true;
-              registerQualifiedTrack();
-            }
-            
             // 1. FITNESS TARGET DURATION OVERALL CUTOFF & FADE-OUT
             if (isFitnessRef.current && fitnessTargetTimeRef.current > 0 && isPlayingRef.current) {
               let prevElapsed = 0;
@@ -2145,10 +2012,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (currentToken !== loadingTokenRef.current) return;
         if (opts?.paused || renderPlan?.paused) {
           // Element swap of a paused track: stay paused at the same spot
-          setIsPlaying(false);
-        } else if (breakPausedRef.current) {
-          // Premium popup on screen: keep the track ready and start it when it closes
-          resumeAfterAdRef.current = true;
           setIsPlaying(false);
         } else {
           playPromiseRef.current = audio.play();
@@ -3316,16 +3179,12 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSessionTracks,
     fitnessTargetTime,
     setFitnessTargetTime,
-    isAdModalOpen,
-    setIsAdModalOpen: setAdModalOpen,
-    pauseForBreak,
-    songsPlayedCount
   }), [
     isPlaying, isLoaded, bpm, isFinalMode, duration, title, artist, trackId, currentTrack,
     error, volume, isRepeat, isShuffle, shuffleSeed, isLoading, isPauseCountdown, isFitness, togglePlay,
     loadTrackStable, setBpm, setVolume, toggleRepeat, toggleShuffle, toggleFinalMode, startFinalAt, playHighlight, highlightSegment, seek,
     seekRelative, playNext, playPrevious, stop, activeMode, sessionTracks, fitnessTargetTime,
-    isAdModalOpen, setAdModalOpen, pauseForBreak, songsPlayedCount, queueTracks
+    queueTracks
   ]);
 
   const timeValue = useMemo<AudioTimeType>(() => ({

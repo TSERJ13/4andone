@@ -27,7 +27,7 @@ export default function DownloadPage() {
 
   return (
     <div className="dl-page">
-      <img src="/icons/icon-192x192.png" alt="4and.one" className="dl-logo" />
+      <img src="/icons/android-app-icon.png" alt="4and.one" className="dl-logo" />
       <h1>4and.one</h1>
       <p className="dl-sub">App for Android</p>
 
@@ -52,7 +52,7 @@ export default function DownloadPage() {
 
       <style>{`
         .dl-page { max-width: 360px; margin: 0 auto; padding: 72px 24px 150px; text-align: center; color: #fff; }
-        .dl-logo { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        .dl-logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
         .dl-page h1 { font-size: 26px; font-weight: 800; margin: 18px 0 2px; letter-spacing: -.02em; }
         .dl-sub { font-size: 14px; opacity: .55; margin: 0 0 30px; }
         .dl-btn { display: flex; align-items: center; justify-content: center; gap: 9px; height: 52px; border-radius: 14px; background: #ef4444; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .12s ease; }

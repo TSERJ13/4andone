@@ -4,12 +4,16 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
 
-/** "Download App" next to the profile picture. Hidden only inside the Android app, where it is pointless. */
+/** "Download App" next to the profile picture. Browser only: hidden inside the phone apps, in an installed web app, and on iPhone (the download is Android-only). */
 export default function DownloadAppButton() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const native = !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
-    setShow(!native);
+    const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+      || (navigator as { standalone?: boolean }).standalone === true;
+    const ua = navigator.userAgent.toLowerCase();
+    const iphone = /iphone|ipad|ipod/.test(ua) || (ua.includes('macintosh') && navigator.maxTouchPoints > 1);
+    setShow(!native && !standalone && !iphone);
   }, []);
   if (!show) return null;
   return (

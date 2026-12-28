@@ -4,6 +4,7 @@ import { sessionFetch } from '@/utils/userSession';
 import { useEffect, useRef } from "react";
 import { supabase } from "@/utils/supabase";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
 // Shape of the Telegram Mini App user object we read from window.Telegram.
 interface TelegramWebAppUser {
@@ -16,6 +17,10 @@ interface TelegramWebAppUser {
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const userRef = useRef(user);
+  userRef.current = user;
+  const resendPresenceRef = useRef<(() => void) | null>(null);
   const visitIdRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const updateIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -78,9 +83,14 @@ export default function AnalyticsTracker() {
     const sendPresence = (code: string, name: string, ipAddr: string, cityStr: string) => {
       if (!presenceChannel || disposed) return;
       try {
+        const u = userRef.current;
+        const loggedName = u ? ([u.first_name, (u as { last_name?: string }).last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : null)) : null;
         presenceChannel.track({
           session_id: sessionId,
-          name: 'Listener',
+          name: loggedName || 'Listener',
+          is_telegram: !!u || undefined,
+          username: u?.username || undefined,
+          logged_in: !!u,
           country_code: code,
           country_name: name,
           online_at: new Date().toISOString(),
@@ -89,6 +99,10 @@ export default function AnalyticsTracker() {
         console.warn("[ANALYTICS] presence track error:", e);
       }
     };
+
+    resendPresenceRef.current = () => sendPresence(
+      sessionStorage.getItem('4andone_country_code') || countryCode,
+      sessionStorage.getItem('4andone_country_name') || countryName, clientIp, clientCity);
 
     // Initialize Presence
     try {
@@ -224,6 +238,7 @@ export default function AnalyticsTracker() {
 
     return () => {
       disposed = true;
+      resendPresenceRef.current = null;
       if (updateIntervalRef.current) clearInterval(updateIntervalRef.current);
       if (presenceChannel) {
         presenceChannel.untrack();
@@ -231,6 +246,9 @@ export default function AnalyticsTracker() {
       }
     };
   }, []);
+
+  // Re-send presence when someone logs in or out, so the admin sees who is online
+  useEffect(() => { resendPresenceRef.current?.(); }, [user?.id]);
 
   return null; // Invisible component
 }

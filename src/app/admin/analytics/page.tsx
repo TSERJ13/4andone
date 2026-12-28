@@ -76,6 +76,8 @@ interface LiveUser {
   country_code?: string;
   country_name?: string;
   online_at?: string;
+  username?: string | null;
+  logged_in?: boolean;
 }
 
 function getDateRange(period: Period) {
@@ -550,6 +552,8 @@ export default function AdminAnalytics() {
           country_code?: string; 
           country_name?: string; 
           online_at?: string;
+          username?: string | null;
+          logged_in?: boolean;
         };
         const state = channel.presenceState() as Record<string, PresenceEntry[]>;
         const seen = new Set<string>();
@@ -570,6 +574,8 @@ export default function AdminAnalytics() {
               country_code: e.country_code || 'Unknown',
               country_name: e.country_name || 'Unknown',
               online_at: e.online_at || new Date().toISOString(),
+              username: e.username || null,
+              logged_in: !!e.logged_in,
             });
           });
         });
@@ -710,12 +716,13 @@ export default function AdminAnalytics() {
                     <div className="online-user-info">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                         <span className="online-user-name">{u.name || 'Anonymous'}</span>
+                        {u.username && <span className="act-handle">@{u.username}</span>}
                         {premiumByName(u.name, u.session_id) && <PremiumBadge />}
                         {geo.code !== 'Unknown' && (
                           <span className="online-country-badge">{getFlag(geo.code)} {geo.code}</span>
                         )}
                       </div>
-                      <span className="online-user-type">{u.is_telegram ? '✈️ Telegram' : '🌐 Web'}</span>
+                      <span className="online-user-type">{u.logged_in ? '✅ Logged in' : u.is_telegram ? '✈️ Telegram' : '🌐 Web'}</span>
                     </div>
                     <span className="online-pulse" />
                   </div>

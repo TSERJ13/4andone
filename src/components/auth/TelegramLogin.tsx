@@ -9,6 +9,8 @@ export const TelegramLogin: React.FC = () => {
   const { login } = useAuth();
   const scriptContainerRef = useRef<HTMLDivElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [iosApp, setIosApp] = useState(false);
+  useEffect(() => { setIosApp(isIosApp()); }, []);
 
   useEffect(() => {
     const botName = process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME || 'fourandoneauthbot';
@@ -18,17 +20,14 @@ export const TelegramLogin: React.FC = () => {
       login(user);
     };
 
-    if (scriptContainerRef.current) {
+    if (scriptContainerRef.current && !iosApp) {
       scriptContainerRef.current.innerHTML = '';
       const script = document.createElement('script');
       script.src = "https://telegram.org/js/telegram-widget.js?22";
       script.setAttribute('data-telegram-login', botName);
       script.setAttribute('data-size', 'large');
       script.setAttribute('data-radius', '20');
-      // Inside the phone app a pop-up window cannot work: use Telegram's
-      // redirect mode there (the result comes back to /auth/telegram).
-      if (isIosApp()) script.setAttribute('data-auth-url', `${window.location.origin}/auth/telegram`);
-      else script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+      script.setAttribute('data-onauth', 'onTelegramAuth(user)');
       script.setAttribute('data-request-access', 'write');
       script.async = true;
 
@@ -57,7 +56,23 @@ export const TelegramLogin: React.FC = () => {
     return () => {
       delete (window as any).onTelegramAuth;
     };
-  }, [login]);
+  }, [login, iosApp]);
+
+  // iPhone app: the Telegram widget cannot work inside the app, so sign-in
+  // happens in Safari and comes back through and4music://auth.
+  if (iosApp) {
+    return (
+      <div className="telegram-login-wrapper">
+        <button
+          type="button"
+          onClick={() => window.open(`${window.location.origin}/auth/telegram-app`, '_blank')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 46, padding: '0 22px', borderRadius: 23, border: 0, background: '#2AABEE', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+        >
+          <Send size={18} /> Log in with Telegram
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="telegram-login-wrapper">

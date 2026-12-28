@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useLayoutEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { saveSessionToken, sessionFetch } from '@/utils/userSession';
 import { isIosApp } from '@/utils/nativePlatform';
 
@@ -183,6 +183,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
+  const loginRef = useRef<(u: TelegramUser) => Promise<void> | void>(() => {});
+  // iPhone app: Safari finished the Telegram sign-in and the native layer hands the signed data over
+  useEffect(() => {
+    if (!isIosApp()) return;
+    const w = window as unknown as { __pendingTgAuth?: string; __nativeTelegramAuth?: () => void };
+    const consume = () => {
+      const d = w.__pendingTgAuth;
+      w.__pendingTgAuth = undefined;
+      if (!d) return;
+      try {
+        const b64 = d.replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(escape(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))));
+        const u = JSON.parse(json);
+        if (u && u.id && u.hash && u.auth_date) void loginRef.current(u as TelegramUser);
+      } catch { /* ignore a malformed link */ }
+    };
+    w.__nativeTelegramAuth = consume;
+    consume();
+    return () => { if (w.__nativeTelegramAuth === consume) w.__nativeTelegramAuth = undefined; };
+  }, []);
+
   const login = async (userData: TelegramUser) => {
     await establishServerSession(userData);
     const status = await fetchPremiumStatus(userData.id);
@@ -252,6 +273,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!response.ok) throw new Error(result.error || 'Cancellation failed. Please retry.');
     await refreshPremium();
   };
+
+  loginRef.current = login;
 
   const logout = () => {
     setUser(null);

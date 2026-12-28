@@ -10,9 +10,9 @@ const config: CapacitorConfig = {
     cleartext: false,
   },
   android: { allowMixedContent: false, adjustMarginsForEdgeToEdge: 'auto' },
-  backgroundColor: '#16191B',
+  backgroundColor: '#303235',
   plugins: {
-    SplashScreen: { launchShowDuration: 1800, launchAutoHide: true, launchFadeOutDuration: 400, backgroundColor: '#16191B', showSpinner: false },
+    SplashScreen: { launchShowDuration: 1800, launchAutoHide: true, launchFadeOutDuration: 400, backgroundColor: '#303235', showSpinner: false },
   },
 };
 

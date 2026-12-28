@@ -11,7 +11,6 @@ import { TelegramLogin } from '@/components/auth/TelegramLogin';
 import { sessionFetch } from '@/utils/userSession';
 
 const BENEFITS = [
-  { icon: <Headphones size={22} />, title: 'No ads', text: 'Music plays without interruptions, in the player and in the lists.' },
   { icon: <Download size={22} />, title: 'Offline downloads', text: 'Save tracks to your device and practise anywhere, even without internet.' },
   { icon: <Smartphone size={22} />, title: 'Plays with the screen off', text: 'Keep the music going while the phone is locked or you use other apps.' },
   { icon: <Trophy size={22} />, title: 'Final Mode, uninterrupted', text: 'Run a whole competition program with no ad breaks between dances.' },
@@ -94,7 +93,7 @@ export default function UpgradePage() {
         <section className="up-hero">
           <span className="up-pill"><Crown size={14} /> 4and.one Premium</span>
           <h1>Dance music without limits</h1>
-          <p>No ads, offline downloads and uninterrupted Final Mode. From $1.99 a month, cancel any time.</p>
+          <p>{iosApp ? 'Offline downloads and uninterrupted Final Mode.' : 'Offline downloads and uninterrupted Final Mode. From $1.99 a month, cancel any time.'}</p>
         </section>
 
         <div className="up-grid">
@@ -192,7 +191,7 @@ export default function UpgradePage() {
         {/* Questions */}
         <section className="up-faq" aria-label="Questions">
           <h2><InfinityIcon size={18} /> Good to know</h2>
-          {FAQ.map(f => (
+          {FAQ.filter(f => !(iosApp && /pay|cancel|price|cost/i.test(f.q))).map(f => (
             <details key={f.q}>
               <summary>{f.q}</summary>
               <p>{f.a}</p>

@@ -30,7 +30,7 @@ const DEFAULT_TEMPLATES: SavedTemplate[] = [
   {
     id: 'tpl_invite',
     title: '🎁 Invite Friend (Free Premium)',
-    text: "🎁 <b>Get 1 Month of Free Premium for You & Your Friends!</b>\n\nHello {first_name}! Did you know that you can earn free Premium by inviting your dance partners? Share your personal invite link from 4and.one/earn — when your friend signs in, <b>both you and your friend instantly get 1 month of Premium free!</b> Enjoy ad-free practice, Final Mode, and 320kbps audio together.",
+    text: "🎁 <b>Get 1 Month of Free Premium for You & Your Friends!</b>\n\nHello {first_name}! Did you know that you can earn free Premium by inviting your dance partners? Share your personal invite link from 4and.one/earn — when your friend signs in, <b>both you and your friend instantly get 1 month of Premium free!</b> Enjoy Final Mode, and 320kbps audio together.",
     btnText: '🎁 Invite Friends & Earn Premium',
     btnUrl: 'https://4and.one/earn'
   },
@@ -44,7 +44,7 @@ const DEFAULT_TEMPLATES: SavedTemplate[] = [
   {
     id: 'tpl_premium',
     title: '👑 Premium Offer',
-    text: "👑 <b>Special Offer for {first_name}!</b>\n\nUnlock the full power of 4and.one Premium: 100% ad-free listening, official competition Final Mode with automated fades, offline mode, and studio-grade 320kbps audio. Take your practice to the next level today!",
+    text: "👑 <b>Special Offer for {first_name}!</b>\n\nUnlock the full power of 4and.one Premium: official competition Final Mode with automated fades, offline mode, and studio-grade 320kbps audio. Take your practice to the next level today!",
     btnText: '👑 Activate Premium',
     btnUrl: 'https://4and.one/upgrade'
   },

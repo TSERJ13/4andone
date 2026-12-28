@@ -29,4 +29,4 @@ export async function notifyTelegramUser(chatId: number, text: string): Promise<
 export const PREMIUM_THANK_YOU =
   '🎉 <b>გმადლობთ, რომ გამოიწერეთ 4and.one Premium!</b>\n' +
   'ახლა გაქვთ რეკლამის გარეშე მოსმენა და Final Mode-ის სრული წვდომა. წარმატებულ ვარჯიშს გისურვებთ! 💃🕺\n\n' +
-  '<i>Thank you for subscribing to 4and.one Premium — enjoy ad-free music and full Final Mode. Happy dancing!</i>';
+  '<i>Thank you for subscribing to 4and.one Premium — enjoy full Final Mode. Happy dancing!</i>';

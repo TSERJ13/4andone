@@ -521,7 +521,7 @@ export default function AdminMessagesPage() {
       newText = "🎵 <b>New Tracks Added!</b>\n\nFresh dancesport music has just been uploaded to 4and.one with native BPM tempo control. Check out the latest Ballroom & Latin releases today!";
       newBtn = { text: '🎵 Open Music Player', url: 'https://4and.one' };
     } else if (type === 'gift') {
-      newText = "⭐ <b>Special Gift from 4and.one!</b>\n\nThank you for dancing with us. We've granted you a special bonus session! Enjoy ad-free listening and competition practice.";
+      newText = "⭐ <b>Special Gift from 4and.one!</b>\n\nThank you for dancing with us. We've granted you a special bonus session! Enjoy competition practice.";
       newBtn = { text: '⭐ Start Listening', url: 'https://4and.one' };
     } else if (type === 'referral') {
       newText = "🎁 <b>Invite a Friend, Both Get 1 Month Free!</b>\n\nInvite your dance partner to 4and.one. When they sign in, you both receive 1 month of free Premium immediately!";

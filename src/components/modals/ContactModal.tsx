@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
-type ContactTopic = 'Feedback' | 'Support' | 'Advertising';
+type ContactTopic = 'Feedback' | 'Support';
 
 export const ContactModal: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -142,7 +142,7 @@ export const ContactModal: React.FC = () => {
               <div className="form-group">
                 <label className="field-label">Select Topic</label>
                 <div className="topic-tabs">
-                  {(['Feedback', 'Support', 'Advertising'] as const).map((t) => (
+                  {(['Feedback', 'Support'] as const).map((t) => (
                     <button
                       type="button"
                       key={t}
@@ -151,7 +151,6 @@ export const ContactModal: React.FC = () => {
                     >
                       {t === 'Feedback' && '💡 '}
                       {t === 'Support' && '🛠️ '}
-                      {t === 'Advertising' && '📢 '}
                       {t}
                     </button>
                   ))}

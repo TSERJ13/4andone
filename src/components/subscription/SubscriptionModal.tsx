@@ -63,7 +63,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
 
         {/* Hero Title */}
         <h2 className="yt-prem-title">
-          Get Music Premium to listen to music ad-free, offline &amp; with your screen off
+          Get Music Premium to listen offline &amp; with your screen off
         </h2>
 
         {/* Pricing Subtitle */}
@@ -84,7 +84,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
           <div className="yt-prem-success">
             <ShieldCheck size={48} style={{ color: '#3ea6ff' }} />
             <h3>You have 4and.one Premium!</h3>
-            <p>Enjoy unlimited ad-free music across all your devices.</p>
+            <p>Enjoy unlimited music across all your devices.</p>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
               <button className="yt-prem-cta-btn" onClick={onClose}>Continue Listening</button>
@@ -174,7 +174,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
         <div className="yt-prem-perks">
           <div className="yt-prem-perk-item">
             <Check size={16} className="yt-prem-check" />
-            <span>Ad-free music listening &amp; uninterrupted practice</span>
+            <span>Uninterrupted practice and Final Mode</span>
           </div>
           <div className="yt-prem-perk-item">
             <Check size={16} className="yt-prem-check" />

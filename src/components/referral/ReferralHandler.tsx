@@ -74,7 +74,7 @@ export default function ReferralHandler() {
                 <strong>{result.inviter.name}</strong> invited you — you both got <strong>1 month of Premium</strong> for free.
                 {result.premiumUntil && <> Yours is active until <strong>{fmtDate(result.premiumUntil)}</strong>.</>}
               </p>
-              <p className="ref-sub">No ads, Final Mode unlocked. Invite your own friends from Earn Premium.</p>
+              <p className="ref-sub">Final Mode unlocked. Invite your own friends from Earn Premium.</p>
               <div className="ref-actions">
                 <button type="button" className="ref-btn primary" onClick={() => setResult(null)}>Start listening</button>
                 <Link href="/earn" className="ref-btn" onClick={() => setResult(null)}>Earn Premium</Link>

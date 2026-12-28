@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { saveSessionToken, sessionFetch } from '@/utils/userSession';
-import { isIosApp } from '@/utils/nativePlatform';
+import { isIosApp, isNativeApp } from '@/utils/nativePlatform';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -186,7 +186,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginRef = useRef<(u: TelegramUser) => Promise<void> | void>(() => {});
   // iPhone app: Safari finished the Telegram sign-in and the native layer hands the signed data over
   useEffect(() => {
-    if (!isIosApp()) return;
+    if (!isNativeApp()) return;
     const w = window as unknown as { __pendingTgAuth?: string; __nativeTelegramAuth?: () => void };
     const consume = () => {
       const d = w.__pendingTgAuth;

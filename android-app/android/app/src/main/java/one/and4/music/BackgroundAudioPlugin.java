@@ -2,6 +2,7 @@ package one.and4.music;
 
 import android.Manifest;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -52,5 +53,24 @@ public class BackgroundAudioPlugin extends Plugin {
     public void stop(PluginCall call) {
         getContext().stopService(new Intent(getContext(), AudioKeepAliveService.class));
         call.resolve(new JSObject().put("running", false));
+    }
+
+    /** Opens a page in the phone's browser (used for Telegram sign-in, which cannot run inside the app). */
+    @PluginMethod
+    public void openBrowser(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("Invalid url");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open the browser: " + e.getMessage());
+        }
     }
 }

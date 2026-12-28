@@ -3,14 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth, TelegramUser } from '@/context/AuthContext';
 import { Send } from 'lucide-react';
-import { isIosApp } from '@/utils/nativePlatform';
+import { isNativeApp, openInSystemBrowser } from '@/utils/nativePlatform';
 
 export const TelegramLogin: React.FC = () => {
   const { login } = useAuth();
   const scriptContainerRef = useRef<HTMLDivElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [iosApp, setIosApp] = useState(false);
-  useEffect(() => { setIosApp(isIosApp()); }, []);
+  useEffect(() => { setIosApp(isNativeApp()); }, []);
 
   useEffect(() => {
     const botName = process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME || 'fourandoneauthbot';
@@ -58,14 +58,14 @@ export const TelegramLogin: React.FC = () => {
     };
   }, [login, iosApp]);
 
-  // iPhone app: the Telegram widget cannot work inside the app, so sign-in
-  // happens in Safari and comes back through and4music://auth.
+  // Native apps: the Telegram widget cannot work inside the app, so sign-in
+  // happens in the phone's browser and comes back through and4music://auth.
   if (iosApp) {
     return (
       <div className="telegram-login-wrapper">
         <button
           type="button"
-          onClick={() => window.open(`${window.location.origin}/auth/telegram-app`, '_blank')}
+          onClick={() => openInSystemBrowser(`${window.location.origin}/auth/telegram-app`)}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 46, padding: '0 22px', borderRadius: 23, border: 0, background: '#2AABEE', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
         >
           <Send size={18} /> Log in with Telegram

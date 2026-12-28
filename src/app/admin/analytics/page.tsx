@@ -4,7 +4,7 @@ import { sortUsers, USER_SORT_OPTIONS, UserSortKey } from '@/utils/sortUsers';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   BarChart3, TrendingUp, Users, Music, Folder, Flag, Calendar,
-  RefreshCw, Globe, Clock, Radio, Share2, Eye, ExternalLink, Wifi, Coffee, MessageSquare, Mail, Crown, DollarSign
+  RefreshCw, Globe, Clock, Radio, Share2, Eye, ExternalLink, Wifi, Coffee, MessageSquare, Mail, Crown, DollarSign, Smartphone
 } from 'lucide-react';
 import { useStudio } from '@/components/admin/StudioProvider';
 import { supabase as realtime } from '@/utils/supabase';
@@ -60,6 +60,11 @@ interface TopTrack {
   total_duration: number;
 }
 interface ReferrerStat { source_label: string; visit_count: number; }
+interface AppStats {
+  android_downloads_today: number; android_downloads_week: number; android_downloads_total: number;
+  android_devices_week: number; android_devices_total: number; android_opens_total: number;
+  ios_devices_week: number; ios_devices_total: number; ios_opens_total: number;
+}
 interface LiveUser {
   session_id: string;
   visitor_id?: string;
@@ -218,6 +223,7 @@ export default function AdminAnalytics() {
   const [topTracks, setTopTracks] = useState<TopTrack[]>([]);
   const [styleStats, setStyleStats] = useState<{ style: string; count: number }[]>([]);
   const [referrerStats, setReferrerStats] = useState<ReferrerStat[]>([]);
+  const [appStats, setAppStats] = useState<AppStats | null>(null);
   const [liveUsers, setLiveUsers] = useState<LiveUser[]>([]);
   const [todayVisits, setTodayVisits] = useState<RecentActivity[]>([]);
   const [weekVisits, setWeekVisits] = useState<RecentActivity[]>([]);
@@ -449,6 +455,13 @@ export default function AdminAnalytics() {
           .map(([style, count]) => ({ style, count }));
         setStyleStats(sorted);
       }
+
+      // --- App stats (needs migrations/app_stats.sql; stays hidden until it has been run) ---
+      try {
+        const appRes = await adminDb.rpc('get_app_stats', { today_start: todayStart.toISOString(), week_start: weekStart.toISOString() });
+        const row = Array.isArray(appRes?.data) ? appRes.data[0] : appRes?.data;
+        setAppStats(row ? Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v) || 0])) as unknown as AppStats : null);
+      } catch { setAppStats(null); }
 
       // --- Referrer Stats ---
       if (referrerRes?.data && referrerRes.data.length > 0) {
@@ -1227,6 +1240,36 @@ export default function AdminAnalytics() {
             </div>
           )}
         </div>
+
+        {/* Mobile apps */}
+        <div className="panel glass">
+          <div className="panel-head">
+            <Smartphone size={18} className="text-primary"/>
+            <h3>Mobile Apps</h3>
+            <span className="panel-sub">Android &amp; iPhone</span>
+          </div>
+          {loading ? <div className="panel-empty">Loading...</div> :
+           !appStats ? <div className="panel-empty">No data yet. Run migrations/app_stats.sql in Supabase.</div> : (
+            <div className="app-stats">
+              <div className="app-col">
+                <div className="app-title">🤖 Android</div>
+                <div className="app-row"><span>Downloads (today)</span><b>{appStats.android_downloads_today}</b></div>
+                <div className="app-row"><span>Downloads (7 days)</span><b>{appStats.android_downloads_week}</b></div>
+                <div className="app-row"><span>Downloads (total)</span><b>{appStats.android_downloads_total}</b></div>
+                <div className="app-row"><span>Users who opened the app (7 days)</span><b>{appStats.android_devices_week}</b></div>
+                <div className="app-row"><span>Users who opened the app (total)</span><b>{appStats.android_devices_total}</b></div>
+                <div className="app-row"><span>App opens (total)</span><b>{appStats.android_opens_total}</b></div>
+              </div>
+              <div className="app-col">
+                <div className="app-title">🍎 iPhone</div>
+                <div className="app-row"><span>Users who opened the app (7 days)</span><b>{appStats.ios_devices_week}</b></div>
+                <div className="app-row"><span>Users who opened the app (total)</span><b>{appStats.ios_devices_total}</b></div>
+                <div className="app-row"><span>App opens (total)</span><b>{appStats.ios_opens_total}</b></div>
+                <div className="app-note">Exact iPhone installs: App Store Connect → TestFlight → Installs.</div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       )}
 
@@ -1533,6 +1576,12 @@ export default function AdminAnalytics() {
         .country-bar { height:100%; background:#1db954; border-radius:3px; transition:width 0.6s ease; }
         .country-count { font-size:13px; font-weight:800; color:#a1a1aa; min-width:28px; text-align:right; }
 
+        /* Mobile apps */
+        .app-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+        .app-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+        .app-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; }
+        .app-row span { opacity: .65; }
+        .app-note { margin-top: 10px; font-size: 11.5px; opacity: .5; line-height: 1.4; }
         /* Referrer */
         .referrer-list { display:flex; flex-direction:column; gap:14px; margin-top:4px; }
         .ref-row { display:flex; align-items:center; gap:12px; }

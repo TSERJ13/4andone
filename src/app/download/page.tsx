@@ -31,7 +31,7 @@ export default function DownloadPage() {
       <h1>4and.one</h1>
       <p className="dl-sub">App for Android</p>
 
-      <a href="/downloads/4andone.apk" download className="dl-btn">
+      <a href="/downloads/4andone.apk" download className="dl-btn" onClick={() => { fetch('/api/app-download', { method: 'POST', keepalive: true }).catch(() => {}); }}>
         <Download size={19} /> Download
       </a>
       <p className="dl-meta">Version 2.8 · 5 MB</p>

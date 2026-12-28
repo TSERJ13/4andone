@@ -14,7 +14,8 @@
   --yt-text-secondary: #aaa;
   --yt-text-muted: #717171;
   --yt-border: rgba(255, 255, 255, 0.1);
-  --yt-header-height: 72px;
+  /* + the phone's status bar / notch when the app draws under it (iPhone app) */
+  --yt-header-height: calc(72px + env(safe-area-inset-top, 0px));
   --yt-sidebar-width: 240px;
   --yt-player-height: 72px;
   --yt-mobile-nav-height: 60px;
@@ -74,7 +75,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: env(safe-area-inset-top, 0px) 16px 0;
+  box-sizing: border-box;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   z-index: 100;
 }

@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import { isAndroidApp } from '@/utils/nativePlatform';
 
 /**
- * Android app only: a short, simple intro right after the system splash. The 3D logo fades in
- * and settles, then the screen fades out. Shown once per launch.
+ * Android app only: a short intro right after the system splash. Plain dark background,
+ * the 3D logo fades in out of a soft blur with a gentle glow, then everything fades out.
+ * Shown once per launch.
  */
 export default function NativeSplash() {
   const [phase, setPhase] = useState<'off' | 'in' | 'out'>('off');
@@ -17,22 +18,24 @@ export default function NativeSplash() {
       sessionStorage.setItem('4and-splash', '1');
     } catch { /* storage blocked: still show once */ }
     setPhase('in');
-    const t1 = setTimeout(() => setPhase('out'), 1700);
-    const t2 = setTimeout(() => setPhase('off'), 2300);
+    const t1 = setTimeout(() => setPhase('out'), 2000);
+    const t2 = setTimeout(() => setPhase('off'), 2700);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
   if (phase === 'off') return null;
 
   return (
-    <div className={`ns-root ${phase === 'out' ? 'ns-out' : ''}`} aria-hidden="true" style={{ background: '#181A1C' }}>
-      <img src="/splash/logo-3d.jpg" alt="" className="ns-img" />
+    <div className={`ns-root ${phase === 'out' ? 'ns-out' : ''}`} aria-hidden="true">
+      <div className="ns-glow" />
+      <img src="/splash/logo.png" alt="" className="ns-logo" />
       <style>{`
-        .ns-root { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; transition: opacity .6s ease; }
+        .ns-root { position: fixed; inset: 0; z-index: 2147483000; background: #181A1C; display: grid; place-items: center; overflow: hidden; transition: opacity .7s ease; }
         .ns-root.ns-out { opacity: 0; pointer-events: none; }
-        .ns-root::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 40% at 50% 100%, rgba(34,150,90,.16), transparent 70%); }
-        .ns-img { position: absolute; left: 50%; top: 50%; width: min(88vw, 440px); aspect-ratio: 1; object-fit: cover; margin: calc(min(88vw, 440px) / -2) 0 0 calc(min(88vw, 440px) / -2); -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 100%); mask-image: radial-gradient(closest-side, #000 66%, transparent 100%); animation: ns-in 1.2s cubic-bezier(.2,.8,.2,1) both; }
-        @keyframes ns-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+        .ns-glow { position: absolute; left: 50%; top: 50%; width: 90vmin; height: 90vmin; margin: -45vmin 0 0 -45vmin; border-radius: 50%; background: radial-gradient(circle, rgba(46,190,115,.13), transparent 70%); animation: ns-glow 1.8s ease-out both; }
+        .ns-logo { position: relative; width: min(66vw, 340px); height: auto; animation: ns-logo 1.5s cubic-bezier(.22,.9,.3,1) both; }
+        @keyframes ns-logo { 0% { opacity: 0; filter: blur(14px); transform: scale(.92); } 60% { opacity: 1; } 100% { opacity: 1; filter: blur(0); transform: scale(1); } }
+        @keyframes ns-glow { 0% { opacity: 0; transform: scale(.7); } 100% { opacity: 1; transform: scale(1); } }
       `}</style>
     </div>
   );

@@ -39,6 +39,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         // Called when the app was launched with a url. Feel free to add additional processing here,
         // but if you want the App API to support tracking app url opens, make sure to keep this call
+        // Telegram sign-in finished in Safari: and4music://auth?d=<data> — pass it to the website.
+        if url.scheme == "and4music", url.host == "auth",
+           let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+           let d = items.first(where: { $0.name == "d" })?.value,
+           d.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil {
+            let js = "window.__pendingTgAuth=\"\(d)\";if(window.__nativeTelegramAuth){window.__nativeTelegramAuth();}"
+            if let vc = window?.rootViewController as? CAPBridgeViewController {
+                vc.webView?.evaluateJavaScript(js, completionHandler: nil)
+            }
+            return true
+        }
         return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
     }
 

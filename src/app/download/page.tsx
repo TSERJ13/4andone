@@ -59,7 +59,7 @@ export default function DownloadPage() {
       <section className="dl-card" aria-label="Download for Android">
         <div className="dl-card-top">
           <span className="dl-chip"><AndroidLogo /> Android</span>
-          <span className="dl-meta">Version 1.2 · 3 MB</span>
+          <span className="dl-meta">Version 1.3 · 3 MB</span>
         </div>
         <a href="/downloads/4andone.apk" download className="dl-btn">
           <Download size={21} /> Download the app

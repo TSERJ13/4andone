@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { isIosApp } from '@/utils/nativePlatform';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Crown, Download, Gift, Headphones, Infinity as InfinityIcon, ShieldCheck, Smartphone, Sparkles, Trophy } from 'lucide-react';
@@ -42,6 +43,9 @@ export default function UpgradePage() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [premiumUntil, setPremiumUntil] = useState<string | null>(null);
+  // iPhone app: payments are not offered inside it for now (Apple in-app purchase rules)
+  const [iosApp, setIosApp] = useState(false);
+  useEffect(() => { setIosApp(isIosApp()); }, []);
 
   const hasPremium = isPremium || success;
   const plan = planOf(user?.subscription_id);
@@ -131,6 +135,13 @@ export default function UpgradePage() {
                   )}
                 </div>
               ) : (
+                iosApp ? (
+                <div className="up-state">
+                  <h2>Premium</h2>
+                  <p>Premium is not available in the app yet.</p>
+                  <Link href="/library" className="up-btn primary">Back to music</Link>
+                </div>
+                ) : (
                 <div className="up-state">
                   <div className="up-price"><span className="amt">$1.99</span><span className="per">/ month</span></div>
                   <ul className="up-includes">
@@ -152,6 +163,7 @@ export default function UpgradePage() {
                   )}
                   <p className="up-fine">Recurring billing through PayPal. Cancel any time.</p>
                 </div>
+                )
               )}
             </PayPalPreload>
           </section>

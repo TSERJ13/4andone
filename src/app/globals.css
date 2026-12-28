@@ -63,7 +63,7 @@ button {
   grid-template-columns: var(--sidebar-width) 1fr;
   grid-template-rows: 1fr 0px;
   height: 100vh;
-  /* AdSense responsive ads write "height:auto !important" on their ancestors;
+  /* Embedded widgets may write "height:auto !important" on their ancestors;
      max-height keeps the app shell at screen height so .main-content scrolls */
   max-height: 100vh;
   width: 100vw;

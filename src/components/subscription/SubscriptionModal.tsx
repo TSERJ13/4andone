@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { isIosApp } from '@/utils/nativePlatform';
 import { PayPalPreload, PayPalSubscribeButton } from '@/components/subscription/PayPalCheckout';
 import { X, ShieldCheck, Check, Play } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -18,6 +19,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [iosApp, setIosApp] = useState(false);
+  useEffect(() => { setIosApp(isIosApp()); }, []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -29,6 +32,19 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  // iPhone app: no payment inside the app for now
+  if (iosApp) {
+    return (
+      <div className="yt-prem-modal-overlay" onClick={onClose}>
+        <div className="yt-prem-card animate-in-popup" onClick={(e) => e.stopPropagation()} style={{ padding: 28, textAlign: 'center' }}>
+          <h3 style={{ margin: '0 0 10px' }}>Premium</h3>
+          <p style={{ margin: '0 0 18px', opacity: 0.8 }}>Premium is not available in the app yet.</p>
+          <button type="button" className="yt-prem-close-btn" onClick={onClose} style={{ padding: '10px 22px', borderRadius: 999 }}>OK</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="yt-prem-modal-overlay" onClick={onClose}>

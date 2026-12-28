@@ -33,7 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [playlistTrack, setPlaylistTrack] = useState<Track | null>(null);
 
-  const { title, isAdModalOpen, setIsAdModalOpen } = useAudioControls();
+  const { title } = useAudioControls();
   const { isAuthModalOpen, setIsAuthModalOpen, isSubscriptionModalOpen, setIsSubscriptionModalOpen } = useAuth();
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(OPEN_ADD_TO_PLAYLIST_EVENT, open);
   }, []);
 
-  // SCROLL GUARD: AdSense responsive ads set inline "height: auto !important"
+  // SCROLL GUARD: some embedded widgets set inline "height: auto !important"
   // (and overflow rules) on the elements above them. The page scrolls inside
   // .yt-main-content-scroll while html/body are locked, so those inline rules
   // froze scrolling. Strip only those inline sizing rules from the app shell.
@@ -198,11 +198,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
-
-      {/* Sticky Ad Banner above Player Bar (Free Users) */}
-      {/* Always mounted: unmounting it while a full player is open made a new
-          ad request every time the player closed (= ad refresh). The full
-          players cover it while open. */}
 
       {/* YouTube Music Player Bar */}
       <YtPlayerBar onExpandPlayer={handleExpand} />
